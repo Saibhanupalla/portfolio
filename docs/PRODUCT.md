@@ -6,15 +6,15 @@ brand
 
 ## Users
 
-Hiring managers, founders, design leads, and potential collaborators evaluating Sai Bhanupalla for product, frontend, and creative-engineering work. They arrive skeptical and time-poor, usually from a link in an email, DM, or job application, often on mobile. The job to be done: within ~15 seconds, decide "is this person legit and interesting enough to keep reading / reach out?" The site has to answer "what do they make, how good is it, and what's it like to work with them" without making the visitor dig.
+Hiring managers, founders, engineering leads, and potential collaborators evaluating Sai Bhanupalla for AI engineering work. They arrive skeptical and time-poor, usually from a link in an email, DM, or job application, often on mobile. The job to be done: within ~15 seconds, decide "is this person legit and interesting enough to keep reading / reach out?" The site has to answer "what do they make, how good is it, and what's it like to work with them" without making the visitor dig.
 
 ## Product Purpose
 
-A personal portfolio that functions as proof-of-craft, not a resume. Because this is a developer + creative profile, the site itself is the strongest work sample: how it looks, moves, and holds together is the argument. Success = the visitor remembers it, believes the skill claims because the page demonstrates them, and takes one action (email, view a project, follow a link).
+A personal portfolio that functions as proof, not a resume. The thesis is "I build AI that shows its work": every project leads with its outcome, then its evidence (CI gates, documented facts, honest pending markers), then its pipeline. Success = the visitor remembers it, believes the skill claims because the page demonstrates them, and takes one action (email, view a project, follow a link).
 
 ## Brand Personality
 
-Warm, playful, human - expressed loud. Bold, expressive, and hand-made: anime-manga + punk-zine energy (black/yellow/red, halftone, kanji, torn collage), confident and a little reckless, never corporate or buzzword-y. It should feel like a real person with taste and attitude made this by hand, not a template. Emotional goal: a jolt of energy, then trust. The visitor should grin at the audacity once and trust the craft throughout.
+Confident, precise, and a little loud. A print proof sheet: bold misregistered poster type, crop marks, plate codes, and margin notes (see `DESIGN.md`). Never corporate or buzzword-y. Emotional goal: a jolt of energy from the type, then trust from the evidence.
 
 ## Anti-references
 
