@@ -1,0 +1,201 @@
+---
+import { getCollection } from "astro:content";
+
+const work = (await getCollection("work")).sort((a, b) => a.data.order - b.data.order);
+const count = String(work.length).padStart(2, "0");
+---
+
+<section id="work" class="work shell" aria-labelledby="work-title">
+  <header class="plate-head">
+    <span class="label">02</span>
+    <h2 id="work-title" class="plate-head__title">Work</h2>
+    <span class="label">{count} systems</span>
+  </header>
+
+  <ol class="index">
+    {
+      work.map((p) => (
+        <li>
+          <a class="row" href={`/work/${p.id}`}>
+            <span class="row__code mono">{p.data.code}</span>
+            <span class="row__main">
+              <span class="row__title" style={`view-transition-name: title-${p.id}`}>
+                {p.data.title}
+              </span>
+              <span class="row__outcome">{p.data.outcome}</span>
+              <span class="row__pipe mono" aria-label={`Pipeline: ${p.data.pipeline.map((s) => s.label).join(", ")}`}>
+                {p.data.pipeline.map((s, i) => (
+                  <>
+                    {i > 0 && <span class="row__sep" aria-hidden="true">→</span>}
+                    <span aria-hidden="true">{s.label}</span>
+                  </>
+                ))}
+              </span>
+            </span>
+            <span class="row__kind mono">
+              {p.data.kind}
+              <span class="row__year">{p.data.year}</span>
+            </span>
+            <span class="row__arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+
+  <p class="note work__note">
+    The old carousel showed one project at a time and moved every six seconds. An index lets you scan all
+    five in one glance; the pipeline line under each title is the architecture in one row.
+  </p>
+</section>
+
+<style>
+  .work {
+    padding-block: clamp(4rem, 10vw, 7rem);
+  }
+
+  .index {
+    list-style: none;
+    padding: 0;
+    margin-top: calc(-1 * clamp(1.5rem, 4vw, 2.75rem));
+  }
+
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 4.5rem 1fr auto;
+    gap: 0.5rem clamp(1rem, 3vw, 2.5rem);
+    align-items: start;
+    padding: clamp(1.25rem, 3vw, 2rem) 0.5rem;
+    border-bottom: 1px solid var(--rule);
+    text-decoration: none;
+    isolation: isolate;
+  }
+
+  .row::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--yellow);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 380ms var(--ease-out);
+  }
+
+  .row__code {
+    color: var(--red-bright);
+    padding-top: 0.55em;
+  }
+
+  .row__main {
+    display: grid;
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  .row__title {
+    font-size: var(--step-3);
+    font-weight: 850;
+    font-stretch: 108%;
+    line-height: 0.95;
+    text-transform: uppercase;
+    letter-spacing: -0.005em;
+    width: fit-content;
+    transition: font-stretch 450ms var(--ease-out);
+  }
+
+  .row__outcome {
+    color: var(--muted);
+    max-width: 58ch;
+  }
+
+  .row__pipe {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.5rem;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+
+  .row__sep {
+    color: var(--rule);
+  }
+
+  .row__kind {
+    display: none;
+    text-align: right;
+    color: var(--dim);
+    text-transform: uppercase;
+    max-width: 16ch;
+    padding-top: 0.55em;
+  }
+
+  .row__year {
+    display: block;
+    margin-top: 0.3rem;
+    color: var(--muted);
+  }
+
+  .row__arrow {
+    font-size: var(--step-2);
+    line-height: 1;
+    padding-top: 0.2em;
+    transition: transform var(--dur-ui) var(--ease-out);
+  }
+
+  .row:hover::before,
+  .row:focus-visible::before {
+    transform: scaleY(1);
+  }
+
+  .row:hover,
+  .row:focus-visible {
+    color: var(--ink);
+  }
+
+  .row:hover :is(.row__outcome, .row__pipe, .row__kind, .row__year, .row__code, .row__sep),
+  .row:focus-visible :is(.row__outcome, .row__pipe, .row__kind, .row__year, .row__code, .row__sep) {
+    color: var(--ink);
+  }
+
+  .row:hover .row__title,
+  .row:focus-visible .row__title {
+    font-stretch: 125%;
+  }
+
+  .row:hover .row__arrow,
+  .row:focus-visible .row__arrow {
+    transform: translateX(0.35rem);
+  }
+
+  .row:focus-visible {
+    outline-offset: -3px;
+    outline-color: var(--ink);
+  }
+
+  @media (min-width: 900px) {
+    .row {
+      grid-template-columns: 5.5rem 1fr 14rem auto;
+    }
+
+    .row__kind {
+      display: block;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .row {
+      grid-template-columns: 1fr auto;
+    }
+
+    .row__code {
+      grid-column: 1 / -1;
+      padding-top: 0;
+    }
+  }
+
+  .work__note {
+    margin-top: 1.5rem;
+  }
+</style>

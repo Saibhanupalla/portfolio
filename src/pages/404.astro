@@ -1,0 +1,43 @@
+---
+import Base from "../layouts/Base.astro";
+import PlateText from "../components/PlateText.astro";
+import ColorBar from "../components/ColorBar.astro";
+---
+
+<Base title="Misprint" slug="404">
+  <section class="miss shell">
+    <h1 class="miss__title display">
+      <PlateText text="Mis" />
+      <PlateText text="print" />
+    </h1>
+    <p class="miss__text">This page didn't make it to press. The index has everything that did.</p>
+    <a class="btn btn--solid" href="/#work">Back to the work <span aria-hidden="true">→</span></a>
+    <ColorBar plate="404" label="Rejected proof" />
+  </section>
+</Base>
+
+<style>
+  .miss {
+    container-type: inline-size;
+    min-height: 100svh;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 1.75rem;
+    padding-top: var(--nav-h);
+  }
+
+  .miss__title {
+    font-size: min(17cqi, 13rem);
+  }
+
+  .miss__text {
+    color: var(--muted);
+    font-size: var(--step-1);
+  }
+
+  .miss :global(.cbar) {
+    width: 100%;
+    margin-top: 2rem;
+  }
+</style>

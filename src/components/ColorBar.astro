@@ -1,0 +1,50 @@
+---
+interface Props {
+  plate: string;
+  label: string;
+}
+
+const { plate, label } = Astro.props;
+const swatches = ["--black", "--rule", "--dim", "--white", "--yellow", "--red", "--blue"];
+---
+
+<div class="cbar" aria-hidden="true">
+  <svg class="cbar__reg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+    <circle cx="12" cy="12" r="6.5"></circle>
+    <path d="M12 1v22M1 12h22"></path>
+  </svg>
+  <span class="cbar__swatches">
+    {swatches.map((s) => <span style={`background: var(${s})`}></span>)}
+  </span>
+  <span class="cbar__label mono">PLATE {plate} / {label}</span>
+</div>
+
+<style>
+  .cbar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: var(--dim);
+  }
+
+  .cbar__reg {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+  }
+
+  .cbar__swatches {
+    display: flex;
+    border: 1px solid var(--rule);
+  }
+
+  .cbar__swatches span {
+    width: 1.1rem;
+    height: 0.7rem;
+  }
+
+  .cbar__label {
+    text-transform: uppercase;
+    margin-left: auto;
+  }
+</style>

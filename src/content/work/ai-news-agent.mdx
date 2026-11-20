@@ -1,0 +1,63 @@
+---
+title: AI News Agent
+code: NA-03
+order: 3
+year: "2026"
+role: AI engineering
+kind: Self-running daily briefing
+outcome: A daily AI and tech newsletter that writes and publishes itself for about $0 a month.
+summary: Once a day a pipeline pulls curated feeds, collapses duplicate coverage into single stories, drops anything stale or low quality, has Gemini write one edition as JSON, and a static Astro site renders it with per-reader topic filtering.
+stack: [Python, uv, Gemini, GitHub Actions, Astro, Cloudflare Pages, pytest]
+repo: https://github.com/Saibhanupalla/AI-News-Agent
+proof:
+  - value: "~$0"
+    label: Monthly running cost
+    source: fact
+  - value: "05:30"
+    label: IST publish time, every day, via scheduled CI
+    source: fact
+  - value: "7 days"
+    label: Rolling story memory so editions don't repeat themselves
+    source: fact
+  - value: "0"
+    label: Live network or LLM calls in the test suite
+    source: fact
+pipeline:
+  - id: ingest
+    label: Ingest
+    detail: Pull curated RSS sources, each with a trust weight and a maximum age.
+  - id: cluster
+    label: Cluster
+    detail: Collapse duplicate coverage of the same story from different outlets into one item.
+  - id: gate
+    label: Gate
+    detail: Freshness and quality gates drop stale or junk items before any model call.
+    note: Gating before generation is what keeps the bill near zero.
+  - id: write
+    label: Write
+    detail: Gemini writes one shared edition as structured JSON, not free text.
+  - id: publish
+    label: Publish
+    detail: A GitHub Actions cron commits the edition; the commit rebuilds the static site.
+  - id: personalise
+    label: Personalise
+    detail: Readers pick topics on first visit, stored in localStorage. No accounts, no tracking.
+---
+
+## The problem
+
+Keeping up with AI news means reading the same story six times across six outlets. Newsletter tools that solve this are either manual or expensive to run.
+
+## The approach
+
+A small ETL pipeline with an LLM in exactly one place. Everything before generation is deterministic and cheap: ingest, cluster, gate. The model writes a single structured edition per day, and a static site does the rest.
+
+## Decisions worth defending
+
+- **One edition, many readers.** Personalisation happens client-side by filtering topics, so the model runs once a day, not once per reader.
+- **Structured output.** JSON editions are diffable, testable, and renderable anywhere.
+- **Hermetic tests.** No live network and no live model in tests, so CI is fast, free, and deterministic.
+
+## Next
+
+Feed-health reporting is already in the daily logs; surfacing it as a public dashboard is the natural next step.

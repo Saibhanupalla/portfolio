@@ -1,0 +1,30 @@
+---
+import Base from "../layouts/Base.astro";
+import Hero from "../components/Hero.astro";
+import WorkIndex from "../components/WorkIndex.astro";
+import Method from "../components/Method.astro";
+import About from "../components/About.astro";
+import Contact from "../components/Contact.astro";
+import { site } from "../data/site";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  jobTitle: site.role,
+  description: site.description,
+  url: Astro.site?.href,
+  email: `mailto:${site.email}`,
+  address: { "@type": "PostalAddress", addressCountry: "IN" },
+  sameAs: site.links.map((l) => l.href),
+  knowsAbout: ["Retrieval-augmented generation", "LLM evaluation", "LangGraph", "On-device AI", "Speech recognition"],
+};
+---
+
+<Base jsonLd={jsonLd}>
+  <Hero />
+  <WorkIndex />
+  <Method />
+  <About />
+  <Contact />
+</Base>

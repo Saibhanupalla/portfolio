@@ -1,0 +1,68 @@
+---
+title: Talecraft
+code: TC-01
+order: 1
+year: "2026"
+role: Design, engineering, evals
+kind: Voice-first interactive fiction engine
+outcome: Turns a classic novel into a playable audio adventure that cannot leak the plot.
+summary: Compiles a public-domain novel into a typed world bible, then runs a canon-grounded, voice-driven adventure on top of it. Characters only know what they could plausibly know, and a CI gate fails the build if that ever regresses.
+stack: [Python, LangGraph, Postgres + pgvector, bge-m3, Ollama, faster-whisper, Silero VAD, Kokoro TTS, FastAPI WebSockets]
+repo: https://github.com/Saibhanupalla/talecraft
+proof:
+  - value: "≥ 0.90"
+    label: Canon judge gate. NPC replies scored against knowledge-leak rubrics
+    source: gate
+  - value: "≥ 0.80"
+    label: Retrieval hit@5 gate on 15 plot-point queries
+    source: gate
+  - value: "< 2.5 s"
+    label: p95 budget from end of speech to first audio
+    source: fact
+  - value: "34"
+    label: Chapters of Treasure Island compiled into typed world data
+    source: fact
+pipeline:
+  - id: compile
+    label: Compile
+    detail: A five-pass compiler turns 19th-century prose into validated characters, aliases, locations, and an event timeline with secrecy flags.
+    note: The Gutenberg edition misprints chapter XVII as "XXVII". Ingestion survives it.
+  - id: scope
+    label: Scope
+    detail: Every pgvector chunk carries chapter, timeline index, characters present, and a secrecy flag. Retrieval applies position, secrecy, and presence gates per speaker.
+    note: Long John Silver cannot tell you about the apple barrel, because the retriever won't let him see it.
+  - id: parse
+    label: Parse
+    detail: A 3B local model types free-form input ("sneak below deck") into a structured intent. This is the cheap fast path, run every turn.
+  - id: narrate
+    label: Narrate
+    detail: The Game Master and Cast nodes return schema-constrained responses with narration plus state deltas, grounded by scoped retrieval.
+    note: System prompts are byte-stable, so Ollama's KV cache stays warm across turns.
+  - id: remember
+    label: Remember
+    detail: A Chronicler compresses old turns into a rolling summary so long sessions keep a flat token footprint.
+  - id: speak
+    label: Speak
+    detail: Browser mic over WebSocket, VAD, Whisper transcription, then sentence-streamed TTS with a deterministic voice per character.
+    note: Playback starts after the first sentence renders, not the whole reply.
+---
+
+## The problem
+
+LLM storytellers are fluent and unfaithful. Ask a character about a scene they never witnessed and most systems will happily invent an answer, spoiling the plot and breaking the world. I wanted an adventure that bends to the player but never leaks.
+
+## The approach
+
+Treat the book as source code. An offline compiler extracts a typed **world bible** from the text. At play time a LangGraph engine routes each turn through intent parsing, narration or dialogue, and memory compression. Every retrieval is scoped to what that speaker could know at that point in the story.
+
+The whole voice loop runs locally: voice activity detection, speech recognition, and per-character text-to-speech never leave the laptop. Narration can optionally go to a hosted model for clearer prose, while intent parsing and compilation stay local and cheap.
+
+## Decisions worth defending
+
+- **Knowledge scoping in the retriever, not the prompt.** Telling a model "don't reveal secrets" is a request. Filtering what it can see is a guarantee.
+- **Model tiering.** A 3B model handles the per-turn fast path; the 14B model or a hosted model only runs when prose quality matters.
+- **Evals as a merge gate.** Four tracks (retrieval, intents, canon, state invariants) run in CI. A failing gate fails the build, so quality regressions cannot merge.
+
+## Next
+
+More books through the same book-agnostic compiler, barge-in with full-duplex audio, and automatic model selection by available memory.

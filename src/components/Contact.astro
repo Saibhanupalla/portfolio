@@ -1,0 +1,171 @@
+---
+import PlateText from "./PlateText.astro";
+import ColorBar from "./ColorBar.astro";
+import { site, formatUpdated } from "../data/site";
+---
+
+<section id="contact" class="contact" aria-label="Contact">
+  <div class="contact__inner shell">
+    <header class="plate-head">
+      <span class="label">05</span>
+      <span class="plate-head__title" aria-hidden="true">Contact</span>
+      <span class="label">{site.availability.open ? "Available" : "Booked"}</span>
+    </header>
+
+    <h2 class="contact__title display">
+      <PlateText text="Let's" />
+      <PlateText text="talk" />
+    </h2>
+
+    <p class="contact__lede">
+      {site.availability.line}. Updated {formatUpdated(site.availability.updated)}.
+    </p>
+
+    <div class="contact__email">
+      <a class="contact__address" href={`mailto:${site.email}`}>{site.email}</a>
+      <button class="btn btn--ghost" type="button" data-copy={site.email}>
+        <span data-copy-label>Copy</span>
+      </button>
+      <span class="sr-only" role="status" data-copy-status></span>
+    </div>
+
+    <ul class="contact__links">
+      {
+        site.links.map((l) => (
+          <li>
+            <a href={l.href} rel="me noopener" target="_blank">
+              <span class="contact__label">{l.label}</span>
+              <span class="contact__handle mono">{l.handle}</span>
+              <span aria-hidden="true">↗</span>
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <footer class="contact__foot">
+      <ColorBar plate="05" label="Proof" />
+      <p class="mono contact__colophon">
+        Set in Archivo and JetBrains Mono. Built with Astro. No trackers, no cookies.
+      </p>
+    </footer>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) => {
+    const label = btn.querySelector("[data-copy-label]");
+    const status = btn.parentElement?.querySelector("[data-copy-status]");
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy ?? "");
+        if (label) label.textContent = "Copied";
+        if (status) status.textContent = "Email address copied";
+        setTimeout(() => {
+          if (label) label.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 1800);
+      } catch {
+        if (label) label.textContent = "Select and copy";
+      }
+    });
+  });
+</script>
+
+<style>
+  .contact {
+    padding-block: clamp(4rem, 10vw, 7rem) 2rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .contact__inner {
+    container-type: inline-size;
+  }
+
+  .contact__title {
+    font-size: min(17cqi, 13rem);
+  }
+
+  .contact__lede {
+    margin-top: clamp(1.5rem, 3vw, 2.25rem);
+    color: var(--muted);
+    font-size: var(--step-1);
+  }
+
+  .contact__email {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .contact__address {
+    font-size: var(--step-3);
+    font-weight: 800;
+    font-stretch: 90%;
+    letter-spacing: -0.01em;
+    text-decoration: underline;
+    text-decoration-color: var(--red);
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.16em;
+    overflow-wrap: anywhere;
+    transition: color var(--dur-ui) var(--ease-out);
+  }
+
+  .contact__address:hover {
+    color: var(--yellow);
+  }
+
+  .contact__links {
+    list-style: none;
+    padding: 0;
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+    display: grid;
+    border-top: 1px solid var(--rule);
+  }
+
+  @media (min-width: 760px) {
+    .contact__links {
+      grid-template-columns: repeat(3, 1fr);
+      column-gap: clamp(1.5rem, 3vw, 2.5rem);
+    }
+  }
+
+  .contact__links a {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--rule);
+    text-decoration: none;
+    transition: color var(--dur-ui) var(--ease-out);
+  }
+
+  .contact__links a:hover {
+    color: var(--yellow);
+  }
+
+  .contact__label {
+    font-weight: 800;
+    font-stretch: 112%;
+    text-transform: uppercase;
+    font-size: var(--step-1);
+  }
+
+  .contact__handle {
+    margin-left: auto;
+    color: var(--dim);
+  }
+
+  .contact__foot {
+    display: grid;
+    gap: 1rem;
+    margin-top: clamp(3rem, 7vw, 5rem);
+  }
+
+  .contact__colophon {
+    color: var(--dim);
+  }
+</style>

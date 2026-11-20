@@ -1,0 +1,155 @@
+.st {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.st__rail {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(7.5rem, 1fr);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-top: 1px solid var(--rule);
+}
+
+.st__item {
+  position: relative;
+}
+.st__item::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--yellow);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 450ms var(--ease-out);
+}
+
+.st__item[data-state="done"]::before,
+.st__item[data-state="on"]::before {
+  transform: scaleX(1);
+}
+
+.st__item[data-state="on"]::before {
+  background: var(--red);
+}
+
+.st__node {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 1rem 1rem 1rem 0;
+  text-align: left;
+  color: var(--dim);
+  transition: color var(--dur-ui) var(--ease-out);
+}
+
+.st__node:hover,
+.st__item[data-state="done"] .st__node {
+  color: var(--muted);
+}
+
+.st__node[aria-current="step"] {
+  color: var(--white);
+}
+
+.st__node:focus-visible {
+  outline-offset: -3px;
+}
+
+.st__num {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: 0.08em;
+}
+
+.st__label {
+  font-weight: 800;
+  font-stretch: 112%;
+  font-size: var(--step-1);
+  text-transform: uppercase;
+  line-height: 1;
+  transition: font-stretch 400ms var(--ease-out);
+}
+
+.st__node[aria-current="step"] .st__label {
+  font-stretch: 125%;
+}
+
+.st__panel {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 64ch;
+}
+
+.st__count {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--red-bright);
+}
+
+.st__title {
+  font-size: var(--step-3);
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+  line-height: 0.9;
+}
+
+.st__detail {
+  font-size: var(--step-1);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.st__note {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  line-height: 1.55;
+  color: var(--blue);
+  border-left: 1px dashed var(--blue);
+  padding-left: 0.8rem;
+}
+
+.st__note::before {
+  content: "note — ";
+  opacity: 0.7;
+}
+
+.st__controls {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.st__controls button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .st__rail {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+    border-top: 0;
+  }
+
+  .st__item {
+    border-top: 1px solid var(--rule);
+  }
+
+  .st__label {
+    font-size: var(--step-0);
+    overflow-wrap: anywhere;
+  }
+}

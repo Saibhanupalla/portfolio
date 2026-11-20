@@ -1,0 +1,79 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  proof: CollectionEntry<"work">["data"]["proof"];
+}
+
+const { proof } = Astro.props;
+const sourceLabel = {
+  gate: "CI gate",
+  fact: "Documented",
+  pending: "Pending measurement",
+} as const;
+---
+
+<ul class="proof">
+  {
+    proof.map((p) => (
+      <li class="proof__item" data-source={p.source}>
+        <span class="proof__value">{p.value}</span>
+        <span class="proof__label">{p.label}</span>
+        <span class="proof__source mono">{sourceLabel[p.source]}</span>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .proof {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    border-top: 1px solid var(--rule);
+    border-left: 1px solid var(--rule);
+  }
+
+  .proof__item {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .proof__value {
+    font-size: var(--step-3);
+    font-weight: 900;
+    font-stretch: 112%;
+    line-height: 1;
+    color: var(--yellow);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .proof__label {
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .proof__source {
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-top: auto;
+  }
+
+  .proof__item[data-source="gate"] .proof__source {
+    color: var(--red-bright);
+  }
+
+  .proof__item[data-source="pending"] {
+    border-style: dashed;
+  }
+
+  .proof__item[data-source="pending"] .proof__value,
+  .proof__item[data-source="pending"] .proof__source {
+    color: var(--blue);
+  }
+</style>

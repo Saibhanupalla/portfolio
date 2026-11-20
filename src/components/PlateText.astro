@@ -1,0 +1,95 @@
+---
+interface Props {
+  text: string;
+  class?: string;
+}
+
+const { text, class: className } = Astro.props;
+---
+
+<span class:list={["pt", className]}>
+  <span class="pt__plate pt__plate--y" aria-hidden="true">{text}</span>
+  <span class="pt__plate pt__plate--r" aria-hidden="true">{text}</span>
+  <span class="pt__key">{text}</span>
+</span>
+
+<style>
+  .pt {
+    position: relative;
+    display: block;
+    width: fit-content;
+  }
+
+  .pt__plate {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .pt__plate--y {
+    color: var(--yellow);
+    translate: 0.04em 0.03em;
+  }
+
+  .pt__plate--r {
+    color: var(--red);
+    translate: -0.028em 0.052em;
+  }
+
+  .pt__key {
+    position: relative;
+    color: var(--key, var(--white));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pt__plate--y {
+      animation: register-y 1100ms var(--ease-out) 120ms both;
+    }
+
+    .pt__plate--r {
+      animation: register-r 1100ms var(--ease-out) 60ms both;
+    }
+
+    @supports (animation-timeline: view()) {
+      .pt__plate--y,
+      .pt__plate--r {
+        animation:
+          var(--load-anim),
+          drift linear both;
+        animation-timeline: auto, view();
+        animation-range: normal, exit 0% exit 100%;
+      }
+
+      .pt__plate--y {
+        --load-anim: register-y 1100ms var(--ease-out) 120ms both;
+        --drift: 0.09em -0.05em;
+      }
+
+      .pt__plate--r {
+        --load-anim: register-r 1100ms var(--ease-out) 60ms both;
+        --drift: -0.08em 0.07em;
+      }
+    }
+  }
+
+  @keyframes register-y {
+    from {
+      translate: 0.16em -0.1em;
+      opacity: 0;
+    }
+  }
+
+  @keyframes register-r {
+    from {
+      translate: -0.14em 0.12em;
+      opacity: 0;
+    }
+  }
+
+  @keyframes drift {
+    to {
+      transform: translate(var(--drift));
+    }
+  }
+</style>

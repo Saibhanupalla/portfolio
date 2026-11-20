@@ -1,0 +1,62 @@
+---
+title: LocalFlow
+code: LF-05
+order: 5
+year: "2026"
+role: Native app and AI
+kind: On-device macOS dictation
+outcome: Hold fn, speak, release. Clean text appears in any app, and your voice never leaves the Mac.
+summary: A free, open-source alternative to cloud dictation. WhisperKit transcribes on the Apple Neural Engine, a local Qwen model removes fillers and resolves self-corrections, and the result is pasted into whatever app has focus.
+stack: [Swift, SwiftUI, WhisperKit, Core ML, Ollama, AVAudioEngine]
+repo: https://github.com/Saibhanupalla/LocalFlow
+proof:
+  - value: "0 bytes"
+    label: Audio sent off the device
+    source: fact
+  - value: "$0"
+    label: Versus $12-15 a month for comparable cloud dictation
+    source: fact
+  - value: "626 MB"
+    label: Whisper large-v3 turbo, compressed to run on the Neural Engine
+    source: fact
+  - value: "—"
+    label: Release-to-paste latency on an M-series Mac
+    source: pending
+pipeline:
+  - id: hotkey
+    label: Hotkey
+    detail: A listen-only event tap watches the fn key. Hold to record, release to commit, Esc to cancel.
+  - id: record
+    label: Record
+    detail: The mic is captured and downsampled to 16 kHz mono PCM, with a live waveform overlay.
+  - id: transcribe
+    label: Transcribe
+    detail: WhisperKit runs Whisper on the Apple Neural Engine, fully offline.
+  - id: clean
+    label: Clean
+    detail: A local qwen2.5:3b pass with a strict "clean, don't rewrite" prompt fixes punctuation, removes fillers, and resolves self-corrections.
+    note: If the cleanup model is down, the raw transcript is inserted instead of failing.
+  - id: insert
+    label: Insert
+    detail: Text is pasted into the app that had focus when you started, and your previous clipboard is restored.
+---
+
+## The problem
+
+Good dictation tools are cloud services: your voice goes to someone else's servers and costs a monthly subscription. Built-in dictation is private but leaves you with "um, 5pm, actually 6pm" verbatim.
+
+## The approach
+
+Do the whole job on the machine. Speech recognition runs on the Neural Engine; a small local language model does the cleanup that makes dictation usable; the app pastes into whatever you were typing in.
+
+Say *"um hey let's meet at 5pm... actually 6pm, and bring, uh, the slides"* and get **"Hey, let's meet at 6pm. Can you bring the slides?"**
+
+## Decisions worth defending
+
+- **Clean, don't rewrite.** The cleanup prompt is deliberately narrow. Dictation should sound like you, not like a model.
+- **Graceful degradation.** A missing local model downgrades the output instead of breaking the flow.
+- **Respect the clipboard.** Insertion uses the clipboard, then restores what was there.
+
+## Next
+
+Configurable hotkeys, a hands-free mode, a personal vocabulary, and a streaming transcription preview.

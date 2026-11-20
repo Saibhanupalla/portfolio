@@ -1,0 +1,150 @@
+---
+const principles = [
+  {
+    n: "01",
+    title: "Ground it",
+    body: "A model should only see what it is allowed to know. Boundaries belong in the retriever, not in a polite line of the prompt.",
+    evidence: [
+      { label: "Talecraft: knowledge-scoped retrieval", href: "/work/talecraft" },
+      { label: "Debugging Assistant: cited diagnoses", href: "/work/code-debugging-assistant" },
+    ],
+  },
+  {
+    n: "02",
+    title: "Gate it",
+    body: "If quality can regress, a check should fail the build. Evals, schemas, and sandboxed tests turn a demo into a system.",
+    evidence: [
+      { label: "Talecraft: four CI eval gates", href: "/work/talecraft" },
+      { label: "Debugging Assistant: sandbox-verified patches", href: "/work/code-debugging-assistant" },
+      { label: "News Agent: hermetic tests", href: "/work/ai-news-agent" },
+    ],
+  },
+  {
+    n: "03",
+    title: "Keep it close",
+    body: "Run models locally where privacy, cost, or latency matter, and strip personal data before anything leaves.",
+    evidence: [
+      { label: "LocalFlow: fully on-device", href: "/work/localflow" },
+      { label: "Talecraft: local voice loop", href: "/work/talecraft" },
+      { label: "AI Gateway: PII redaction", href: "/work/ai-gateway" },
+    ],
+  },
+];
+---
+
+<section id="method" class="method" aria-labelledby="method-title">
+  <div class="shell">
+  <header class="plate-head">
+    <span class="label">03</span>
+    <h2 id="method-title" class="plate-head__title">Method</h2>
+    <span class="label">3 rules</span>
+  </header>
+
+  <ol class="rules">
+    {
+      principles.map((p) => (
+        <li class="rule crops">
+          <span class="rule__n mono">{p.n}</span>
+          <h3 class="rule__title">{p.title}.</h3>
+          <p class="rule__body">{p.body}</p>
+          <ul class="rule__evidence" aria-label={`Evidence for ${p.title}`}>
+            {p.evidence.map((e) => (
+              <li>
+                <a href={e.href}>{e.label}</a>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))
+    }
+  </ol>
+
+  <p class="note">
+    Every rule links to the project that proves it. A claim without a link would be cut.
+  </p>
+  </div>
+</section>
+
+<style>
+  .method {
+    padding-block: clamp(4rem, 10vw, 7rem);
+    background: var(--yellow);
+    color: var(--ink);
+    --rule: oklch(0.18 0.01 80 / 0.35);
+    --dim: oklch(0.32 0.02 80);
+    --muted: oklch(0.26 0.015 80);
+    --blue: oklch(0.42 0.12 250);
+  }
+
+  .method :global(.crops) {
+    --mark: var(--ink);
+  }
+
+  .method :focus-visible {
+    outline-color: var(--ink);
+  }
+
+  .rules {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: clamp(2rem, 4vw, 3rem);
+    margin-bottom: 1.5rem;
+  }
+
+  @media (min-width: 900px) {
+    .rules {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .rule {
+    display: grid;
+    align-content: start;
+    gap: 0.9rem;
+    padding: clamp(1.25rem, 2.5vw, 1.75rem);
+  }
+
+  .rule__n {
+    font-weight: 700;
+  }
+
+  .rule__title {
+    font-size: var(--step-3);
+    font-weight: 900;
+    font-stretch: 125%;
+    text-transform: uppercase;
+    line-height: 0.9;
+  }
+
+  .rule__body {
+    color: var(--muted);
+  }
+
+  .rule__evidence {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+
+  .rule__evidence a {
+    text-decoration: underline;
+    text-decoration-color: var(--rule);
+    text-underline-offset: 0.3em;
+    transition: color var(--dur-ui) var(--ease-out), text-decoration-color var(--dur-ui) var(--ease-out);
+  }
+
+  .rule__evidence a::before {
+    content: "↳ ";
+    color: var(--dim);
+  }
+
+  .rule__evidence a:hover {
+    color: var(--red);
+    text-decoration-color: var(--red);
+  }
+</style>

@@ -1,0 +1,174 @@
+---
+import PlateText from "./PlateText.astro";
+import ColorBar from "./ColorBar.astro";
+import { site, formatUpdated } from "../data/site";
+---
+
+<section class="hero shell" aria-label="Introduction">
+  <div class="hero__top mono">
+    <span>{site.name} / {site.role}</span>
+    <span>
+      {site.location} · {site.availability.line} · upd. {formatUpdated(site.availability.updated)}
+    </span>
+  </div>
+
+  <h1 class="hero__name display">
+    <PlateText text="Sai" />
+    <PlateText text="Bhanupalla" />
+  </h1>
+
+  <div class="hero__body">
+    <p class="hero__thesis">
+      I build AI that <span class="hero__mark">shows its work<svg
+          class="hero__underline"
+          viewBox="0 0 300 16"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          ><path d="M3 10.5 C 60 4.5, 120 13, 180 7.5 S 270 5, 297 9"></path></svg
+        ></span>.
+    </p>
+
+    <div class="hero__side">
+      <p class="hero__lede">
+        Grounded retrieval, evals that gate the build, and local-first models. Five systems below, each
+        with its evidence attached.
+      </p>
+      <div class="hero__cta">
+        <a class="btn btn--solid" href="#work">See the work <span aria-hidden="true">↓</span></a>
+        <a class="btn btn--ghost" href={`mailto:${site.email}`}>Email me</a>
+      </div>
+      <p class="note">
+        No loader, no intro. The name is the first paint; Archivo is one variable file whose width axis
+        drives the kinetic type, and it is preloaded.
+      </p>
+    </div>
+  </div>
+
+  <ColorBar plate="01" label="Index" />
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    container-type: inline-size;
+    gap: clamp(1.5rem, 4vh, 2.75rem);
+    padding-top: calc(var(--nav-h) + clamp(1.25rem, 4vh, 2.5rem));
+    padding-bottom: clamp(2rem, 5vh, 3.5rem);
+    min-height: min(100svh, 62rem);
+    align-content: space-between;
+  }
+
+  .hero__top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem 2rem;
+    color: var(--dim);
+    text-transform: uppercase;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .hero__name {
+    font-size: 10.8cqi;
+    margin-left: -0.04em;
+  }
+
+  .hero__name :global(.pt:last-child) {
+    margin-top: -0.04em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .hero__name {
+        animation: squeeze linear both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 100%;
+      }
+    }
+  }
+
+  @keyframes squeeze {
+    to {
+      font-stretch: 70%;
+      letter-spacing: 0.02em;
+    }
+  }
+
+  .hero__body {
+    display: grid;
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+    align-items: end;
+  }
+
+  @media (min-width: 900px) {
+    .hero__body {
+      grid-template-columns: 1.15fr 0.85fr;
+    }
+  }
+
+  .hero__thesis {
+    font-size: var(--step-4);
+    font-weight: 800;
+    font-stretch: 100%;
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    max-width: 14ch;
+  }
+
+  .hero__mark {
+    position: relative;
+    color: var(--yellow);
+    white-space: nowrap;
+  }
+
+  .hero__underline {
+    position: absolute;
+    left: -2%;
+    width: 104%;
+    bottom: -0.16em;
+    height: 0.24em;
+    overflow: visible;
+  }
+
+  .hero__underline path {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__underline {
+      clip-path: inset(-50% 100% -50% 0);
+      animation: draw 900ms var(--ease-in-out) 700ms forwards;
+    }
+  }
+
+  @keyframes draw {
+    to {
+      clip-path: inset(-50% 0 -50% 0);
+    }
+  }
+
+  .hero__side {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+  }
+
+  .hero__lede {
+    color: var(--muted);
+    font-size: var(--step-1);
+    line-height: 1.5;
+    max-width: 38ch;
+  }
+
+  .hero__cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+</style>

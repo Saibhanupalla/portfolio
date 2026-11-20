@@ -1,0 +1,62 @@
+---
+title: Code Debugging Assistant
+code: DB-04
+order: 4
+year: "2025"
+role: AI engineering
+kind: Evidence-grounded repair agent
+outcome: A debugging agent that must cite its evidence and prove its patch passes before you see it.
+summary: Indexes a repository into Pinecone, reranks with a cross-encoder, constrains the model to a JSON schema with citations and a unified diff, then verifies every patch in a sandbox with Ruff and pytest.
+stack: [Python, FastAPI, Pinecone, Cross-encoder reranking, Ruff, pytest]
+repo: https://github.com/Saibhanupalla/code-debugging-assistant
+draft: true
+proof:
+  - value: "Every patch"
+    label: Applied in a sandbox and run through Ruff and pytest before being shown
+    source: fact
+  - value: "Cited"
+    label: Every diagnosis must reference retrieved code evidence
+    source: fact
+  - value: "—"
+    label: Fix rate on a benchmark set of bugs
+    source: pending
+pipeline:
+  - id: index
+    label: Index
+    detail: The repository is chunked and embedded into Pinecone.
+  - id: retrieve
+    label: Retrieve
+    detail: The error and context pull candidate code chunks from the index.
+  - id: rerank
+    label: Rerank
+    detail: A cross-encoder reorders candidates by actual relevance to the failure.
+    note: Cheap retrieval casts a wide net; the reranker decides what the model actually reads.
+  - id: diagnose
+    label: Diagnose
+    detail: The model must answer in a JSON schema with a root-cause chain and citations to the retrieved evidence.
+  - id: patch
+    label: Patch
+    detail: The fix is emitted as a unified diff, never as prose.
+  - id: verify
+    label: Verify
+    detail: The diff is applied in a sandbox and must pass Ruff and pytest.
+    note: An unverified patch is a guess. This step turns it into a claim.
+---
+
+## The problem
+
+AI debugging tools are confident and unaccountable. They suggest a fix, you apply it, and you find out later whether it was grounded in your code or invented.
+
+## The approach
+
+Make the agent show its work. Retrieval narrows the search, a reranker picks the evidence, and a strict output schema forces the model to cite that evidence and express the fix as a diff. Nothing reaches the user until the patch passes lint and tests in isolation.
+
+## Decisions worth defending
+
+- **Schemas over prompts.** A JSON schema with required citations is enforceable; "please cite your sources" is not.
+- **Diffs over prose.** A unified diff can be applied, tested, and reverted mechanically.
+- **Verification is part of the product.** The sandbox run is the feature, not a nice-to-have.
+
+## Next
+
+Publish a fix rate on a fixed benchmark of seeded bugs, so this page can show a number instead of a promise.

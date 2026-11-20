@@ -1,0 +1,216 @@
+---
+import { site } from "../data/site";
+
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const links = [
+  { href: "/#work", label: "Work" },
+  { href: "/#method", label: "Method" },
+  { href: "/#contact", label: "Contact" },
+];
+---
+
+<header class="slug">
+  <div class="slug__inner shell">
+    <a class="slug__mark" href="/" aria-label={`${site.name}, home`}>
+      <span aria-hidden="true">SB</span>
+    </a>
+    <span class="slug__meta mono" aria-hidden="true">{site.name} / {slug}</span>
+
+    <nav class="slug__links" aria-label="Primary">
+      {links.map((l) => <a href={l.href}>{l.label}</a>)}
+    </nav>
+
+    <button class="slug__proof" type="button" aria-pressed="false" data-proof-toggle>
+      <span class="slug__proof-long">Show your work</span>
+      <span class="slug__proof-short">Notes</span>
+      <span class="slug__switch" aria-hidden="true"></span>
+    </button>
+  </div>
+  <div class="slug__progress" aria-hidden="true"></div>
+</header>
+
+<script>
+  const root = document.documentElement;
+  const toggles = document.querySelectorAll<HTMLButtonElement>("[data-proof-toggle]");
+
+  const sync = () => {
+    const on = root.dataset.proof === "on";
+    toggles.forEach((b) => b.setAttribute("aria-pressed", String(on)));
+  };
+
+  toggles.forEach((b) =>
+    b.addEventListener("click", () => {
+      const on = root.dataset.proof !== "on";
+      if (on) root.dataset.proof = "on";
+      else delete root.dataset.proof;
+      try {
+        localStorage.setItem("proof", on ? "on" : "off");
+      } catch {}
+      sync();
+    }),
+  );
+
+  sync();
+</script>
+
+<style>
+  .slug {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: var(--z-nav);
+    background: var(--black);
+    border-bottom: 1px solid var(--rule);
+    view-transition-name: slug;
+  }
+
+  .slug__inner {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 2vw, 1.75rem);
+    height: var(--nav-h);
+  }
+
+  .slug__mark {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-weight: 900;
+    font-stretch: 125%;
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--white);
+    box-shadow: 2px 2px 0 var(--red);
+    transition: box-shadow var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--ease-out);
+  }
+
+  .slug__mark:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--red);
+  }
+
+  .slug__meta {
+    color: var(--dim);
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .slug__links {
+    display: flex;
+    gap: clamp(0.9rem, 2.5vw, 2rem);
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .slug__links a {
+    text-decoration: none;
+    padding-block: 0.75rem;
+    background: linear-gradient(var(--yellow), var(--yellow)) left calc(100% - 0.55rem) / 0 1px no-repeat;
+    transition: background-size var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out);
+  }
+
+  .slug__links a:hover {
+    color: var(--yellow);
+    background-size: 100% 1px;
+  }
+
+  .slug__proof {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue);
+    white-space: nowrap;
+  }
+
+  .slug__proof-short {
+    display: none;
+  }
+
+  .slug__switch {
+    position: relative;
+    width: 2rem;
+    height: 1.05rem;
+    border: 1px solid var(--blue);
+    border-radius: 1rem;
+  }
+
+  .slug__switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: calc(1.05rem - 6px);
+    height: calc(1.05rem - 6px);
+    border-radius: 50%;
+    background: var(--blue);
+    opacity: 0.55;
+    transition: transform var(--dur-ui) var(--ease-out), opacity var(--dur-ui) var(--ease-out);
+  }
+
+  .slug__proof[aria-pressed="true"] .slug__switch::after {
+    transform: translateX(0.95rem);
+    opacity: 1;
+  }
+
+  .slug__progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: var(--yellow);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .slug__progress {
+      animation: slug-progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  @keyframes slug-progress {
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @media (max-width: 720px) {
+    .slug__meta {
+      display: none;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .slug__proof-long {
+      display: none;
+    }
+
+    .slug__proof-short {
+      display: inline;
+    }
+
+    .slug__links {
+      gap: 0.85rem;
+      letter-spacing: 0.06em;
+    }
+  }
+</style>

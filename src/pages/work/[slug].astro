@@ -1,0 +1,334 @@
+---
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import ProofStrip from "../../components/ProofStrip.astro";
+import StepThrough from "../../components/StepThrough";
+import ColorBar from "../../components/ColorBar.astro";
+import { site } from "../../data/site";
+
+export async function getStaticPaths() {
+  const work = (await getCollection("work")).sort((a, b) => a.data.order - b.data.order);
+  return work.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      prev: work[(i - 1 + work.length) % work.length],
+      next: work[(i + 1) % work.length],
+    },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<"work">;
+  prev: CollectionEntry<"work">;
+  next: CollectionEntry<"work">;
+}
+
+const { entry, prev, next } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  name: d.title,
+  description: d.summary,
+  codeRepository: d.repo,
+  dateCreated: d.year,
+  programmingLanguage: d.stack,
+  author: { "@type": "Person", name: site.name, url: Astro.site?.href },
+};
+---
+
+<Base title={d.title} description={d.summary} slug={`${d.code} / ${d.title}`} jsonLd={jsonLd}>
+  <article class="case">
+    <header class="case__head shell">
+      <div class="case__top mono">
+        <a href="/#work"><span aria-hidden="true">←</span> Index</a>
+        <span>{d.code} / {d.kind}</span>
+      </div>
+
+      <h1 class="case__title" style={`view-transition-name: title-${entry.id}`}>{d.title}</h1>
+      <p class="case__outcome">{d.outcome}</p>
+
+      {
+        d.draft && (
+          <p class="case__draft mono">
+            Draft. Some numbers are still being measured; they are marked as pending, not estimated.
+          </p>
+        )
+      }
+
+      <dl class="case__meta">
+        <div>
+          <dt class="label">Role</dt>
+          <dd>{d.role}</dd>
+        </div>
+        <div>
+          <dt class="label">Year</dt>
+          <dd>{d.year}</dd>
+        </div>
+        <div class="case__stack">
+          <dt class="label">Stack</dt>
+          <dd>{d.stack.join(" · ")}</dd>
+        </div>
+        <div>
+          <dt class="label">Source</dt>
+          <dd>
+            <a href={d.repo} rel="noopener" target="_blank">
+              GitHub <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
+            </a>
+          </dd>
+        </div>
+      </dl>
+    </header>
+
+    <section class="case__section shell" aria-labelledby="proof-title">
+      <header class="plate-head">
+        <span class="label">A</span>
+        <h2 id="proof-title" class="plate-head__title">Proof</h2>
+        <span class="label">{d.proof.length} items</span>
+      </header>
+      <ProofStrip proof={d.proof} />
+      <p class="note case__note">
+        Each number says where it comes from. "CI gate" is a threshold the build enforces, not a
+        best-case run. Anything not yet measured is marked pending rather than guessed.
+      </p>
+    </section>
+
+    <section class="case__section shell" aria-labelledby="pipeline-title">
+      <header class="plate-head">
+        <span class="label">B</span>
+        <h2 id="pipeline-title" class="plate-head__title">Pipeline</h2>
+        <span class="label">{d.pipeline.length} steps</span>
+      </header>
+      <StepThrough client:visible steps={d.pipeline} title={d.title} />
+    </section>
+
+    <section class="case__section shell" aria-labelledby="notes-title">
+      <header class="plate-head">
+        <span class="label">C</span>
+        <h2 id="notes-title" class="plate-head__title">Notes</h2>
+        <span class="label">Write-up</span>
+      </header>
+      <div class="prose crops">
+        <p class="prose__summary">{d.summary}</p>
+        <Content />
+      </div>
+    </section>
+
+    <nav class="case__pager shell" aria-label="More work">
+      <a href={`/work/${prev.id}`} class="case__pager-link">
+        <span class="label"><span aria-hidden="true">←</span> Previous</span>
+        <span class="case__pager-title">{prev.data.title}</span>
+      </a>
+      <a href={`/work/${next.id}`} class="case__pager-link case__pager-link--next">
+        <span class="label">Next <span aria-hidden="true">→</span></span>
+        <span class="case__pager-title">{next.data.title}</span>
+      </a>
+    </nav>
+
+    <footer class="case__foot shell">
+      <p>
+        Want to talk about {d.title}? <a href={`mailto:${site.email}`}>{site.email}</a>
+      </p>
+      <ColorBar plate={d.code} label={d.title} />
+    </footer>
+  </article>
+</Base>
+
+<style>
+  .case__head {
+    grid-template-columns: minmax(0, 1fr);
+    container-type: inline-size;
+    padding-top: calc(var(--nav-h) + clamp(1.5rem, 5vh, 3rem));
+    padding-bottom: clamp(2.5rem, 6vw, 4rem);
+    display: grid;
+    gap: clamp(1rem, 2.5vw, 1.5rem);
+  }
+
+  .case__top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    text-transform: uppercase;
+    color: var(--dim);
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .case__top a {
+    color: var(--white);
+    text-decoration: none;
+  }
+
+  .case__top a:hover {
+    color: var(--yellow);
+  }
+
+  .case__title {
+    font-size: min(9.4cqi, 8rem);
+    font-weight: 900;
+    font-stretch: 125%;
+    text-transform: uppercase;
+    line-height: 0.86;
+    letter-spacing: -0.01em;
+    width: fit-content;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    text-shadow: 0.025em 0.03em 0 var(--red);
+  }
+
+  .case__outcome {
+    font-size: var(--step-2);
+    line-height: 1.25;
+    font-weight: 500;
+    max-width: 32ch;
+  }
+
+  .case__draft {
+    color: var(--blue);
+    border: 1px dashed var(--blue);
+    padding: 0.6rem 0.8rem;
+    width: fit-content;
+  }
+
+  .case__meta {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+    margin-top: 0.5rem;
+  }
+
+  @media (min-width: 900px) {
+    .case__meta {
+      grid-template-columns: 1fr 0.5fr 2fr 0.6fr;
+    }
+  }
+
+  .case__stack {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 900px) {
+    .case__stack {
+      grid-column: auto;
+    }
+  }
+
+  .case__meta dd {
+    margin-top: 0.35rem;
+  }
+
+  .case__meta a {
+    text-decoration-color: var(--red);
+    text-underline-offset: 0.2em;
+  }
+
+  .case__section {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  .case__note {
+    margin-top: 1.25rem;
+  }
+
+  .prose {
+    max-width: 72ch;
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+    color: var(--muted);
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  .prose__summary {
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--white);
+  }
+
+  .prose :global(h2) {
+    margin-top: 1.25rem;
+    font-size: var(--step-1);
+    font-weight: 800;
+    font-stretch: 112%;
+    text-transform: uppercase;
+    color: var(--white);
+  }
+
+  .prose :global(ul) {
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .prose :global(li::marker) {
+    color: var(--red-bright);
+  }
+
+  .prose :global(strong) {
+    color: var(--white);
+  }
+
+  .case__pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    padding-inline: 0;
+  }
+
+  .case__pager-link {
+    display: grid;
+    gap: 0.5rem;
+    padding: clamp(1.5rem, 4vw, 2.5rem) var(--gutter);
+    text-decoration: none;
+    transition: background-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out);
+  }
+
+  .case__pager-link--next {
+    text-align: right;
+    border-left: 1px solid var(--rule);
+  }
+
+  .case__pager-link:hover {
+    background: var(--yellow);
+    color: var(--ink);
+  }
+
+  .case__pager-link:hover .label {
+    color: var(--ink);
+  }
+
+  .case__pager-title {
+    font-size: var(--step-2);
+    font-weight: 850;
+    font-stretch: 112%;
+    text-transform: uppercase;
+    line-height: 1;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 640px) {
+    .case__pager-title {
+      font-size: var(--step-1);
+      font-stretch: 100%;
+    }
+  }
+
+  .case__foot {
+    display: grid;
+    gap: 1.5rem;
+    padding-block: clamp(2.5rem, 6vw, 4rem) 2rem;
+    color: var(--muted);
+  }
+
+  .case__foot a {
+    color: var(--white);
+    text-decoration-color: var(--red);
+    text-underline-offset: 0.2em;
+  }
+</style>
