@@ -12,7 +12,7 @@ repo: https://github.com/Saibhanupalla/AI-News-Agent
 live: https://ai-news-agent-5ad.pages.dev/
 proof:
   - value: "88"
-    label: Editions published unattended, Aug 24 to Nov 29 2026
+    label: Editions published Aug 24 to Nov 29 2026, 85 of them by the scheduler with no one watching
     source: measured
     method: GitHub Actions history, 89 of 101 runs succeeded
   - value: "2"
@@ -22,7 +22,7 @@ proof:
     label: Rolling story memory so editions don't repeat themselves
     source: fact
   - value: "0"
-    label: Live network or LLM calls in the default test suite of 58 tests
+    label: Live network or LLM calls in the default suite of 75 tests (the 2 live tests are opt-in)
     source: fact
 shots:
   - src: ../../assets/work/ai-news-agent/edition.png
@@ -37,18 +37,18 @@ pipeline:
     detail: Pull ten curated RSS sources (labs, outlets, aggregators), each with a trust weight and a maximum age. A failing feed is skipped, not fatal.
   - id: cluster
     label: Cluster
-    detail: Collapse duplicate coverage into one story, by canonical URL first and then fuzzy title matching.
+    detail: Collapse duplicate coverage into one story, by canonical URL first and then fuzzy title matching. A headline joins a story only if it matches every headline already in it.
   - id: gate
     label: Gate
     detail: Freshness and quality gates drop stale, repeated, evergreen, and low-trust stories before any model call, and cap the day at 15.
-    note: "On Nov 29: 2,627 articles, 2,140 clusters, 129 fresh, 6 good enough to publish."
+    note: "On Nov 29: 2,627 articles, 2,140 clusters, 129 fresh, 6 past the quality gate, 1 in the edition."
   - id: write
     label: Write
     detail: Gemini annotates each story with a summary and why it matters, then makes the editorial calls. Both responses are schema-constrained JSON. Plain code assembles the edition.
   - id: publish
     label: Publish
     detail: A GitHub Actions cron, scheduled for 05:30 IST, commits the edition and updates the story memory. Cloudflare Pages rebuilds the site from each commit.
-    note: GitHub's scheduler runs late. Actual start times range from 09:37 to 13:58 IST.
+    note: GitHub's scheduler runs late. Actual start times range from 06:39 to 15:06 IST.
   - id: personalise
     label: Personalise
     detail: Readers pick topics on first visit, stored in localStorage. No accounts, no tracking.
@@ -68,10 +68,20 @@ A small ETL pipeline with a model in exactly two calls. Everything before genera
 - **Structured output.** JSON editions are diffable, testable, and renderable anywhere.
 - **Hermetic tests.** The default suite makes no live network or model calls, so CI is fast, free, and deterministic. The one live test is opt-in.
 
-## What the archive shows
+## What the archive showed, and the fix
 
-Reading back all 88 editions turned up a clustering bug. An article joins a cluster if its title resembles *any* member's, and token-set matching scores a title that contains another as a near-perfect match. Together they chain: "Hugging Face and AMD" links to "Pay for Hugging Face Hub with Google Cloud", which links to the next post from the same blog. In 46 editions at least one story cites the same outlet four or more times; the worst, on Nov 20, cites 81. Freshness is judged by a cluster's newest member, so a chain with one new post carries old ones back in.
+Reading back all 88 editions turned up a clustering bug. An article joined a cluster if its title resembled *any* member's, and token-set matching scored a title contained in another as a perfect match. Together they chained: "Hugging Face and AMD" linked to "Pay for Hugging Face Hub with Google Cloud", which linked to the next post from the same blog. The worst story, on Nov 20, cited 81 sources.
+
+The fix: a headline must now match every headline already in the story, a second similarity score stops short titles swallowing long ones, and titles naming different versions ("GPT-5.2" vs "GPT-5.4") never merge. Re-clustering each published story's sources:
+
+- **Biggest story:** 81 sources before, 4 after.
+- **Editions with a story citing 10 or more sources:** 36 before, none after.
+- **On a full day of raw articles (2,276):** the largest cluster went from 35 articles to 8.
+
+The trade-off is honest: some genuine same-event pairs now split, so a day can occasionally show a story twice. I'd rather show a duplicate than hide ten stories inside one.
+
+All twelve failed runs were the same Gemini 503 under load. Each call now gets three attempts with backoff on transient errors only, so it's still two calls a day, just more stubborn ones.
 
 ## Next
 
-Fix the clusterer first: compare against the cluster's lead title instead of any member, match within a single source more strictly than across sources, and turn the over-merged editions into regression tests. Then retry Gemini with backoff, since all twelve failed runs were the same 503 under load.
+Judge freshness by a story's lead article instead of its newest one, and repair the two web build tests that broke when the first real edition replaced the test fixture.
