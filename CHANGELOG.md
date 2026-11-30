@@ -35,6 +35,7 @@ All notable changes to this portfolio, newest first. Dates are commit dates. Sho
 
 ### Fixed
 
+- **Home page canonical URL.** It pointed to `/index` instead of `/`, which also affected the Open Graph URL.
 - **Mobile overflow at 434 px.** The pipeline step-through rail and the case-study pager titles no longer push the page wider than the screen. (9f48b75)
 - **Hero underline.** It drew only partway because of `non-scaling-stroke` with a dash array; it now uses a clip-path reveal. (9f48b75)
 - **Printed CV.** Dates no longer get clipped. (9f48b75)
