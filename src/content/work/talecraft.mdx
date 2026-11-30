@@ -69,10 +69,14 @@ The whole voice loop runs locally: voice activity detection, speech recognition,
 
 ## What the evals show
 
-The embedding model matters. With the production model (bge-m3) retrieval finds all 15 plot points; with the smaller model CI uses for speed it finds 13, missing Jim's trip to Bristol and the apple barrel scene. The intent parser misses the same two of 18 inputs every time: "say that again" (a replay request it reads as a question) and "hide behind the barrels" (a hide it reads as a move).
+The embedding model matters. With the production model (bge-m3) retrieval finds all 15 plot points; with the smaller model CI uses for speed it finds 13, missing Jim's trip to Bristol and the apple barrel scene. The intent parser misses the same two of 18 inputs every time: "say that again" (a replay request it reads as a question) and "hide behind the barrels" (labelled as a free-form action, which it reads as a move).
 
-Honest caveat: retrieval and intents are wired into CI, but the CI job has never finished scoring, because it doesn't create the pgvector extension before indexing. Every number above comes from a local run.
+## Getting the gates to actually run
+
+Retrieval and intents were wired into CI from the start, but until Nov 2026 the job never finished scoring. The code asked Postgres for the `vector` type before creating the pgvector extension, which works on a laptop database that already has it and crashes on a fresh CI one. Fixing that exposed a second failure: Project Gutenberg was returning 503s, so the book download now falls back to a mirror.
+
+The CI job now passes, scoring retrieval 13/15 and intents 17/18 with the smaller models CI uses. It also showed the intent gate is flaky: three CI runs scored 15, 16, and 17 out of 18 against a threshold of 15.3, so one of them failed. That's a real finding, not noise to tune away. "How do I play this game?" flips between a help request and a question to the narrator.
 
 ## Next
 
-Fix the CI job so the gates actually block merges. Store end-of-speech-to-first-audio per turn (it is computed today but never saved) and publish its p95 against the 2.5-second target. Then more books through the same book-agnostic compiler.
+Make the intent gate stable: either fix the help-versus-question ambiguity in the parser or gate on the mean of several runs. Store end-of-speech-to-first-audio per turn (it is computed today but never saved) and publish its p95 against the 2.5-second target. Then more books through the same book-agnostic compiler.
