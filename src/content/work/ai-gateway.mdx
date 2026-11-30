@@ -19,8 +19,8 @@ proof:
   - value: "3 / 60 s"
     label: Consecutive failures that open a provider's circuit breaker, and for how long
     source: fact
-  - value: "514 ms"
-    label: Latency the gateway adds per request, p95. 97% of it is masking; 9.5 ms once the analyzer is reused.
+  - value: "513 ms"
+    label: Latency the gateway adds per request, p95. About 95% of it is masking; 9 ms once the analyzer is reused.
     source: measured
     method: Mock provider, local SQLite, Apple M5, 300 requests per scenario, Nov 2026
 pipeline:
@@ -64,11 +64,11 @@ Put one service in the path. The gateway exposes a single API and owns everythin
 
 I put the gateway in front of a mock provider that answers instantly, so every millisecond measured is the gateway's own. Over 300 requests per scenario on an Apple M5:
 
-- **As shipped:** 390 ms median, 514 ms p95 added per request.
-- **Masking off:** 3.1 ms p95. Auth, policy, budgets, routing, cost, and audit together are cheap.
-- **Analyzer built once:** 9.5 ms p95, about 54× faster at the tail, with identical masking.
+- **As shipped:** 390 ms median, 513 ms p95 added per request.
+- **Masking off:** 2.7 ms p95. Auth, policy, budgets, routing, cost, and audit together are cheap.
+- **Analyzer built once:** 9.1 ms p95, about 56× faster at the tail, with identical masking.
 
-A per-stage trace found the cause: masking builds a new Presidio analyzer, which loads a large spaCy language model, on every request. That takes 367 ms; the actual analysis takes 7 ms. And because masking runs before the cache lookup, even a cache hit pays the full cost. Repeated prompts measured 506 ms at p95.
+A per-stage trace found the cause: masking builds a new Presidio analyzer, which loads a large spaCy language model, on every request. That takes 367 ms; the actual analysis takes 7 ms. And because masking runs before the cache lookup, even a cache hit pays the full cost. Repeated prompts measured 505 ms at p95.
 
 ## Next
 
