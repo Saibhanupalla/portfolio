@@ -5,43 +5,44 @@ order: 2
 year: "2026"
 role: Design and build
 kind: Multi-provider LLM proxy
-outcome: One API in front of OpenAI, Anthropic, and Google, with personal data stripped before any of them see it.
-summary: A unified gateway with failover routing, Presidio PII redaction, cost and token accounting, per-user and per-department budgets, guardrails, caching, and a Next.js admin dashboard with a live playground.
-stack: [Python, FastAPI, SQLModel, Microsoft Presidio, Next.js, Recharts]
+outcome: One API in front of OpenAI, Anthropic, and Google, with personal data masked before any of them see it.
+summary: A unified gateway with JWT auth and policy rules, three-level budgets, guardrails, Presidio PII masking, exact-match caching, retries with a circuit breaker across providers, cost accounting, and a Next.js admin dashboard with a live playground.
+stack: [Python, FastAPI, SQLModel, Microsoft Presidio, tiktoken, Next.js, Recharts]
 repo: https://github.com/Saibhanupalla/AI-Gateway-Python
 proof:
-  - value: "3"
-    label: Providers behind one API, with fallback chains and retries
+  - value: "3 → 9"
+    label: Providers and routable models behind one API, with fallback chains
     source: fact
   - value: "Pre-call"
-    label: Presidio PII redaction runs before any provider sees the prompt
+    label: Presidio masks names, emails, phone and card numbers before routing
     source: fact
-  - value: "3 tiers"
-    label: Budgets enforced per user, per department, and globally
+  - value: "3 / 60 s"
+    label: Consecutive failures that open a provider's circuit breaker, and for how long
     source: fact
   - value: "—"
-    label: Added p95 latency per request
+    label: Latency the gateway adds per request, p95
     source: pending
 pipeline:
   - id: auth
     label: Authenticate
-    detail: Callers use encrypted virtual keys, so provider credentials never leave the gateway.
+    detail: Callers sign in for a JWT. Policy rules matched on role and department decide which models each user may call, and deny rules win.
+  - id: budget
+    label: Budget
+    detail: Rate limits and spend budgets are checked per user, per department, and globally. A breach returns 429 with Retry-After before anything is spent.
   - id: guard
     label: Guard
-    detail: Pre-request filters check length limits, blocklists, and content policy before any spend happens.
+    detail: Admin-defined guardrails, such as length limits, prohibited topics, and regex filters, can reject a prompt before it goes anywhere.
   - id: redact
     label: Redact
-    detail: Presidio masks names, emails, card numbers, and other PII on the fly.
-  - id: cache
-    label: Cache
-    detail: Exact-match caching returns identical requests without a provider call.
+    detail: Presidio masks personal data in the prompt. Everything downstream, including the cache key and the logs, sees only the masked text.
   - id: route
-    label: Route
-    detail: Fallback chains with retries move a request across providers when one fails or rate-limits.
+    label: Cache and route
+    detail: An exact-match cache (one hour) answers repeats for free. Misses go to the primary provider, then the fallback chain, with three attempts each and exponential backoff.
+    note: After three consecutive failed requests a provider is skipped for 60 seconds instead of being retried into the ground.
   - id: account
     label: Account
-    detail: Every call records tokens, cost, and latency against user, department, and global budgets.
-    note: The dashboard playground shows redacted input, response, tokens, cost, and latency side by side.
+    detail: Token counts and cost are estimated with tiktoken across nine model prices, logged with end-to-end latency and an audit row, and charged against the budgets.
+    note: The dashboard playground shows the masked prompt, response, provider, tokens, and cost.
 ---
 
 ## The problem
@@ -50,14 +51,14 @@ Teams adopting LLMs end up with keys scattered across services, no view of spend
 
 ## The approach
 
-Put one service in the path. The gateway exposes a single API and owns everything a team should not have to rebuild: credentials, privacy, routing, budgets, and observability. A Next.js dashboard gives admins control and a playground to see exactly what the providers receive.
+Put one service in the path. The gateway exposes a single API and owns everything a team should not have to rebuild: access rules, privacy, routing, budgets, and observability. A Next.js dashboard with seven views gives admins control, and a playground shows exactly what the providers receive.
 
 ## Decisions worth defending
 
-- **Privacy is a pipeline stage, not a policy document.** Redaction runs before the request leaves, every time.
-- **Fallback over loyalty.** Provider outages are routine; a chain with retries turns them into a latency blip.
+- **Privacy is a pipeline stage, not a policy document.** Masking runs before the cache, the router, and the logs, so none of them hold raw personal data.
+- **Fallback over loyalty.** Provider outages are routine. Retries handle blips; the circuit breaker stops a dead provider from slowing every request.
 - **Budgets at three levels.** Per-user limits stop runaway scripts; department and global limits stop surprise invoices.
 
 ## Next
 
-Measure the gateway's own overhead (p95 added latency) and publish it here. Semantic caching is the obvious next step beyond exact matches.
+Masking currently fails open: if Presidio throws, the raw prompt is sent. That should fail closed. After that, record provider-reported token usage instead of estimates, and add semantic caching beyond exact matches.

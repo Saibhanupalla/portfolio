@@ -6,16 +6,16 @@ const principles = [
     body: "A model should only see what it is allowed to know. Boundaries belong in the retriever, not in a polite line of the prompt.",
     evidence: [
       { label: "Talecraft: knowledge-scoped retrieval", href: "/work/talecraft" },
-      { label: "Debugging Assistant: cited diagnoses", href: "/work/code-debugging-assistant" },
+      { label: "Debugging Assistant: cited patches", href: "/work/code-debugging-assistant" },
     ],
   },
   {
     n: "02",
     title: "Gate it",
-    body: "If quality can regress, a check should fail the build. Evals, schemas, and sandboxed tests turn a demo into a system.",
+    body: "If quality can regress, a check should fail. Evals, schemas, and sandboxed tests turn a demo into a system, and an honest system can refuse.",
     evidence: [
-      { label: "Talecraft: four CI eval gates", href: "/work/talecraft" },
-      { label: "Debugging Assistant: sandbox-verified patches", href: "/work/code-debugging-assistant" },
+      { label: "Talecraft: four eval tracks", href: "/work/talecraft" },
+      { label: "Debugging Assistant: fail-closed sandbox", href: "/work/code-debugging-assistant" },
       { label: "News Agent: hermetic tests", href: "/work/ai-news-agent" },
     ],
   },
@@ -26,7 +26,7 @@ const principles = [
     evidence: [
       { label: "LocalFlow: fully on-device", href: "/work/localflow" },
       { label: "Talecraft: local voice loop", href: "/work/talecraft" },
-      { label: "AI Gateway: PII redaction", href: "/work/ai-gateway" },
+      { label: "AI Gateway: PII masking", href: "/work/ai-gateway" },
     ],
   },
 ];

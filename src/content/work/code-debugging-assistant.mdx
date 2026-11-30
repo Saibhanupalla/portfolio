@@ -2,61 +2,69 @@
 title: Code Debugging Assistant
 code: DB-04
 order: 4
-year: "2025"
+year: "2026"
 role: AI engineering
-kind: Evidence-grounded repair agent
-outcome: A debugging agent that must cite its evidence and prove its patch passes before you see it.
-summary: Indexes a repository into Pinecone, reranks with a cross-encoder, constrains the model to a JSON schema with citations and a unified diff, then verifies every patch in a sandbox with Ruff and pytest.
-stack: [Python, FastAPI, Pinecone, Cross-encoder reranking, Ruff, pytest]
+kind: Verified repair agent
+outcome: A debugging agent that refuses to propose a fix it cannot cite, and never claims a fix it has not run.
+summary: Takes a repository and a failing pytest trace, localises the fault with hybrid retrieval, builds the diagnosis deterministically, asks a model for a small cited patch, and verifies it in a locked-down container. Every run ends in one of four honest outcomes, including refusal.
+stack: [Python, FastAPI, SQLite FTS5, OpenAI structured outputs, Docker, pytest, Ruff]
 repo: https://github.com/Saibhanupalla/code-debugging-assistant
 draft: true
+draftNote: This describes the Sep 2026 rebuild, which is not yet pushed to the public repo. The repair benchmark has not been run, so the fix rate is pending.
 proof:
-  - value: "Every patch"
-    label: Applied in a sandbox and run through Ruff and pytest before being shown
-    source: fact
-  - value: "Cited"
-    label: Every diagnosis must reference retrieved code evidence
+  - value: "1.00"
+    label: Symbol recall@10 on 15 seeded bugs, hybrid retrieval
+    source: measured
+    method: Offline eval, deterministic, re-run Nov 2026
+  - value: "0.93"
+    label: File recall@3 on the same 15 bugs (dense alone scores 1.00, lexical 0.67)
+    source: measured
+    method: Offline eval, deterministic, re-run Nov 2026
+  - value: "4"
+    label: "Possible outcomes: verified patch, review candidate, diagnosis only, refused"
     source: fact
   - value: "—"
-    label: Fix rate on a benchmark set of bugs
+    label: Verified fix rate on the 18-case benchmark
     source: pending
 pipeline:
   - id: index
     label: Index
-    detail: The repository is chunked and embedded into Pinecone.
+    detail: The repo is split into one chunk per function, method, and class, indexed for both full-text and vector search. Only changed files are re-embedded.
   - id: retrieve
     label: Retrieve
-    detail: The error and context pull candidate code chunks from the index.
-  - id: rerank
-    label: Rerank
-    detail: A cross-encoder reorders candidates by actual relevance to the failure.
-    note: Cheap retrieval casts a wide net; the reranker decides what the model actually reads.
+    detail: The parsed pytest failure drives lexical and dense search, merged with reciprocal rank fusion and boosted toward files and symbols in the stack trace.
+    note: Dense retrieval alone has the best recall here. Hybrid keeps lexical in the mix for exact identifiers, at a cost of one case.
   - id: diagnose
     label: Diagnose
-    detail: The model must answer in a JSON schema with a root-cause chain and citations to the retrieved evidence.
+    detail: The root cause and causal chain are built from traceback frames, test IDs, and retrieval ranks, without a model call. The model cannot overwrite them.
   - id: patch
     label: Patch
-    detail: The fix is emitted as a unified diff, never as prose.
+    detail: A model returns a strict JSON schema. Every claim must cite evidence IDs, and the patch is a unified diff limited to two source files and 80 lines, never tests or config.
   - id: verify
     label: Verify
-    detail: The diff is applied in a sandbox and must pass Ruff and pytest.
-    note: An unverified patch is a guess. This step turns it into a claim.
+    detail: The patch runs in a container with no network, a read-only filesystem, a non-root user, and capped CPU and memory. Targeted tests, the full suite, then Ruff.
+    note: No container, no verification. It fails closed and returns a diagnosis instead.
+  - id: decide
+    label: Decide
+    detail: Hard gates run first. Only then does a confidence score choose between verified patch and review candidate. Up to three attempts, with test output fed back each time.
 ---
 
 ## The problem
 
-AI debugging tools are confident and unaccountable. They suggest a fix, you apply it, and you find out later whether it was grounded in your code or invented.
+Coding agents are persuasive, not accountable. They don't tie claims to line ranges, they answer differently on each run, and they grade their own work. You find out later whether a fix was grounded in your code or invented.
 
 ## The approach
 
-Make the agent show its work. Retrieval narrows the search, a reranker picks the evidence, and a strict output schema forces the model to cite that evidence and express the fix as a diff. Nothing reaches the user until the patch passes lint and tests in isolation.
+Make the agent show its work, and let it say no. Localisation and diagnosis are deterministic, so they can be tested like any other code. The model only writes the patch, and every claim it makes has to point at retrieved evidence. A patch that cites nothing, touches files it didn't cite, or fails in the sandbox never gets presented as a fix.
+
+The benchmark is 18 small synthetic repos: 15 with seeded bugs (some across two files) and 3 refusal controls, where the right answer is not to patch. Each case has visible tests and sealed hidden tests.
 
 ## Decisions worth defending
 
-- **Schemas over prompts.** A JSON schema with required citations is enforceable; "please cite your sources" is not.
-- **Diffs over prose.** A unified diff can be applied, tested, and reverted mechanically.
-- **Verification is part of the product.** The sandbox run is the feature, not a nice-to-have.
+- **Refusal is a feature.** An agent that can't decline will invent. Three of the eighteen benchmark cases exist only to check that it declines.
+- **The model's confidence never authorises a patch.** Hard gates on citations, paths, and sandbox results come first; a score only breaks ties after that.
+- **Fail closed.** If the sandbox isn't available, the answer is a diagnosis, not an untested diff.
 
 ## Next
 
-Publish a fix rate on a fixed benchmark of seeded bugs, so this page can show a number instead of a promise.
+Run the full repair benchmark with a live model and publish the verified fix rate and refusal precision here. Retrieval also has a known weakness: the failing test file usually ranks above the source file (file recall@1 is 0.07), so ranking source over tests is the next change.

@@ -17,7 +17,7 @@ proof:
     label: Versus $12-15 a month for comparable cloud dictation
     source: fact
   - value: "626 MB"
-    label: Whisper large-v3 turbo, compressed to run on the Neural Engine
+    label: Whisper large-v3 turbo variant, compressed for the Neural Engine (598 MB on disk)
     source: fact
   - value: "—"
     label: Release-to-paste latency on an M-series Mac
@@ -31,14 +31,14 @@ pipeline:
     detail: The mic is captured and downsampled to 16 kHz mono PCM, with a live waveform overlay.
   - id: transcribe
     label: Transcribe
-    detail: WhisperKit runs Whisper on the Apple Neural Engine, fully offline.
+    detail: WhisperKit runs Whisper on the Apple Neural Engine. After a one-time model download on first launch, nothing needs the network.
   - id: clean
     label: Clean
     detail: A local qwen2.5:3b pass with a strict "clean, don't rewrite" prompt fixes punctuation, removes fillers, and resolves self-corrections.
     note: If the cleanup model is down, the raw transcript is inserted instead of failing.
   - id: insert
     label: Insert
-    detail: Text is pasted into the app that had focus when you started, and your previous clipboard is restored.
+    detail: Text is pasted into the app that had focus when you started, and the text you had on your clipboard is put back.
 ---
 
 ## The problem
@@ -54,8 +54,8 @@ Say *"um hey let's meet at 5pm... actually 6pm, and bring, uh, the slides"* and 
 ## Decisions worth defending
 
 - **Clean, don't rewrite.** The cleanup prompt is deliberately narrow. Dictation should sound like you, not like a model.
-- **Graceful degradation.** A missing local model downgrades the output instead of breaking the flow.
-- **Respect the clipboard.** Insertion uses the clipboard, then restores what was there.
+- **Graceful degradation.** If the cleanup model is down or takes more than 12 seconds, you get the raw transcript instead of an error.
+- **Respect the clipboard.** Insertion borrows the clipboard, then restores what was there, unless you've copied something new in the meantime.
 
 ## Next
 

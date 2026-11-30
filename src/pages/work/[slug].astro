@@ -1,5 +1,6 @@
 ---
 import { getCollection, render, type CollectionEntry } from "astro:content";
+import { Image } from "astro:assets";
 import Base from "../../layouts/Base.astro";
 import ProofStrip from "../../components/ProofStrip.astro";
 import StepThrough from "../../components/StepThrough";
@@ -54,7 +55,7 @@ const jsonLd = {
       {
         d.draft && (
           <p class="case__draft mono">
-            Draft. Some numbers are still being measured; they are marked as pending, not estimated.
+            Draft. {d.draftNote ?? "Some numbers are still being measured; they are marked as pending, not estimated."}
           </p>
         )
       }
@@ -91,8 +92,9 @@ const jsonLd = {
       </header>
       <ProofStrip proof={d.proof} />
       <p class="note case__note">
-        Each number says where it comes from. "CI gate" is a threshold the build enforces, not a
-        best-case run. Anything not yet measured is marked pending rather than guessed.
+        Each number says where it comes from. "Eval gate" is a pass/fail threshold, not a score.
+        "Measured" comes from a recorded run, with how and when. Anything not yet measured is marked
+        pending rather than guessed.
       </p>
     </section>
 
@@ -105,9 +107,40 @@ const jsonLd = {
       <StepThrough client:visible steps={d.pipeline} title={d.title} />
     </section>
 
+    {
+      d.shots.length > 0 && (
+        <section class="case__section shell" aria-labelledby="captures-title">
+          <header class="plate-head">
+            <span class="label">C</span>
+            <h2 id="captures-title" class="plate-head__title">Captures</h2>
+            <span class="label">{d.shots.length} plates</span>
+          </header>
+          <div class="case__shots">
+            {d.shots.map((s, i) => (
+              <figure class="case__shot crops">
+                <Image
+                  src={s.src}
+                  alt={s.alt}
+                  widths={[480, 760, 1140, 1520]}
+                  sizes="(min-width: 900px) 600px, 100vw"
+                  loading={i === 0 ? "eager" : "lazy"}
+                />
+                <figcaption class="mono">
+                  <span class="case__shot-n">
+                    {d.code}.{String(i + 1).padStart(2, "0")}
+                  </span>
+                  {s.caption}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
     <section class="case__section shell" aria-labelledby="notes-title">
       <header class="plate-head">
-        <span class="label">C</span>
+        <span class="label">{d.shots.length > 0 ? "D" : "C"}</span>
         <h2 id="notes-title" class="plate-head__title">Notes</h2>
         <span class="label">Write-up</span>
       </header>
@@ -271,6 +304,36 @@ const jsonLd = {
 
   .prose :global(strong) {
     color: var(--white);
+  }
+
+  .case__shots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  .case__shot {
+    display: grid;
+    gap: 0.9rem;
+    padding: clamp(0.75rem, 2vw, 1.25rem);
+    align-content: start;
+  }
+
+  .case__shot img {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--rule);
+  }
+
+  .case__shot figcaption {
+    font-size: var(--step--1);
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  .case__shot-n {
+    color: var(--red-bright);
+    margin-right: 0.6rem;
   }
 
   .case__pager {

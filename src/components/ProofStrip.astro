@@ -7,8 +7,9 @@ interface Props {
 
 const { proof } = Astro.props;
 const sourceLabel = {
-  gate: "CI gate",
-  fact: "Documented",
+  gate: "Eval gate",
+  measured: "Measured",
+  fact: "In the code",
   pending: "Pending measurement",
 } as const;
 ---
@@ -19,7 +20,10 @@ const sourceLabel = {
       <li class="proof__item" data-source={p.source}>
         <span class="proof__value">{p.value}</span>
         <span class="proof__label">{p.label}</span>
-        <span class="proof__source mono">{sourceLabel[p.source]}</span>
+        <span class="proof__source mono">
+          {sourceLabel[p.source]}
+          {p.method && <span class="proof__method">{p.method}</span>}
+        </span>
       </li>
     ))
   }
@@ -64,8 +68,19 @@ const sourceLabel = {
     margin-top: auto;
   }
 
+  .proof__method {
+    display: block;
+    margin-top: 0.3rem;
+    text-transform: none;
+    color: var(--dim);
+  }
+
   .proof__item[data-source="gate"] .proof__source {
     color: var(--red-bright);
+  }
+
+  .proof__item[data-source="measured"] .proof__source {
+    color: var(--yellow);
   }
 
   .proof__item[data-source="pending"] {

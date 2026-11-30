@@ -10,7 +10,11 @@ export const GET: APIRoute = async ({ site: origin }) => {
     .map((p) => {
       const proof = p.data.proof
         .filter((x) => x.source !== "pending")
-        .map((x) => `  - ${x.value}: ${x.label} (${x.source === "gate" ? "CI gate" : "documented"})`)
+        .map((x) => {
+          const kinds: Record<string, string> = { gate: "eval threshold", measured: "measured", fact: "in the code" };
+          const kind = kinds[x.source];
+          return `  - ${x.value}: ${x.label} (${kind}${x.method ? `; ${x.method}` : ""})`;
+        })
         .join("\n");
       return [
         `### ${p.data.title} (${p.data.year})`,

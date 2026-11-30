@@ -5,40 +5,49 @@ order: 3
 year: "2026"
 role: AI engineering
 kind: Self-running daily briefing
-outcome: A daily AI and tech newsletter that writes and publishes itself for about $0 a month.
-summary: Once a day a pipeline pulls curated feeds, collapses duplicate coverage into single stories, drops anything stale or low quality, has Gemini write one edition as JSON, and a static Astro site renders it with per-reader topic filtering.
-stack: [Python, uv, Gemini, GitHub Actions, Astro, Cloudflare Pages, pytest]
+outcome: A daily AI and tech briefing that writes and publishes itself, with at most two model calls a day.
+summary: Once a day a scheduled pipeline pulls ten curated feeds, collapses duplicate coverage into single stories, drops anything stale or low quality, has Gemini annotate and rank what's left as structured JSON, and commits the edition for a static Astro site with per-reader topic filtering.
+stack: [Python, uv, Gemini, GitHub Actions, Astro, pytest]
 repo: https://github.com/Saibhanupalla/AI-News-Agent
 proof:
-  - value: "~$0"
-    label: Monthly running cost
-    source: fact
-  - value: "05:30"
-    label: IST publish time, every day, via scheduled CI
+  - value: "88"
+    label: Editions published unattended, Aug 24 to Nov 29 2026
+    source: measured
+    method: GitHub Actions history, 89 of 101 runs succeeded
+  - value: "2"
+    label: Gemini calls per day at most, on a free-tier key
     source: fact
   - value: "7 days"
     label: Rolling story memory so editions don't repeat themselves
     source: fact
   - value: "0"
-    label: Live network or LLM calls in the test suite
+    label: Live network or LLM calls in the default test suite of 58 tests
     source: fact
+shots:
+  - src: ../../assets/work/ai-news-agent/edition.png
+    alt: "The AI News Briefing edition for October 22, 2026: a one-paragraph intro, then a Must know section with three story cards, each with a summary, an italic line on why it matters, and source links."
+    caption: The Oct 22 2026 edition, as published. Intro, must-know stories, and source links, all assembled from Gemini's JSON.
+  - src: ../../assets/work/ai-news-agent/topics.png
+    alt: "A dialog over the briefing asking 'What do you want in your briefing?' with eight topic checkboxes, a Show me everything link, and a Save my topics button."
+    caption: First-visit topic picker. The choice lives in localStorage; there are no accounts.
 pipeline:
   - id: ingest
     label: Ingest
-    detail: Pull curated RSS sources, each with a trust weight and a maximum age.
+    detail: Pull ten curated RSS sources (labs, outlets, aggregators), each with a trust weight and a maximum age. A failing feed is skipped, not fatal.
   - id: cluster
     label: Cluster
-    detail: Collapse duplicate coverage of the same story from different outlets into one item.
+    detail: Collapse duplicate coverage into one story, by canonical URL first and then fuzzy title matching.
   - id: gate
     label: Gate
-    detail: Freshness and quality gates drop stale or junk items before any model call.
-    note: Gating before generation is what keeps the bill near zero.
+    detail: Freshness and quality gates drop stale, repeated, evergreen, and low-trust stories before any model call, and cap the day at 15.
+    note: "On Nov 29: 2,627 articles, 2,140 clusters, 129 fresh, 6 good enough to publish."
   - id: write
     label: Write
-    detail: Gemini writes one shared edition as structured JSON, not free text.
+    detail: Gemini annotates each story with a summary and why it matters, then makes the editorial calls. Both responses are schema-constrained JSON. Plain code assembles the edition.
   - id: publish
     label: Publish
-    detail: A GitHub Actions cron commits the edition; the commit rebuilds the static site.
+    detail: A GitHub Actions cron, scheduled for 05:30 IST, commits the edition and updates the story memory.
+    note: GitHub's scheduler runs late. Actual start times range from 09:37 to 13:58 IST.
   - id: personalise
     label: Personalise
     detail: Readers pick topics on first visit, stored in localStorage. No accounts, no tracking.
@@ -50,14 +59,18 @@ Keeping up with AI news means reading the same story six times across six outlet
 
 ## The approach
 
-A small ETL pipeline with an LLM in exactly one place. Everything before generation is deterministic and cheap: ingest, cluster, gate. The model writes a single structured edition per day, and a static site does the rest.
+A small ETL pipeline with a model in exactly two calls. Everything before generation is deterministic and cheap: ingest, cluster, gate. The gates throw away almost everything, so the model only sees a handful of stories a day. Code, not the model, decides the shape of the edition.
 
 ## Decisions worth defending
 
 - **One edition, many readers.** Personalisation happens client-side by filtering topics, so the model runs once a day, not once per reader.
 - **Structured output.** JSON editions are diffable, testable, and renderable anywhere.
-- **Hermetic tests.** No live network and no live model in tests, so CI is fast, free, and deterministic.
+- **Hermetic tests.** The default suite makes no live network or model calls, so CI is fast, free, and deterministic. The one live test is opt-in.
+
+## What the archive shows
+
+Reading back all 88 editions turned up a clustering bug. An article joins a cluster if its title resembles *any* member's, and token-set matching scores a title that contains another as a near-perfect match. Together they chain: "Hugging Face and AMD" links to "Pay for Hugging Face Hub with Google Cloud", which links to the next post from the same blog. In 46 editions at least one story cites the same outlet four or more times; the worst, on Nov 20, cites 81. Freshness is judged by a cluster's newest member, so a chain with one new post carries old ones back in.
 
 ## Next
 
-Feed-health reporting is already in the daily logs; surfacing it as a public dashboard is the natural next step.
+Fix the clusterer first: compare against the cluster's lead title instead of any member, match within a single source more strictly than across sources, and turn the over-merged editions into regression tests. Then retry Gemini with backoff, since all twelve failed runs were the same 503 under load.

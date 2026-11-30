@@ -1,0 +1,367 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import ColorBar from "../components/ColorBar.astro";
+import { site } from "../data/site";
+import { cv } from "../data/cv";
+
+const work = (await getCollection("work")).sort((a, b) => a.data.order - b.data.order);
+const origin = Astro.site?.href.replace(/\/$/, "") ?? "";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  mainEntity: {
+    "@type": "Person",
+    name: cv.fullName,
+    alternateName: site.name,
+    jobTitle: site.role,
+    email: `mailto:${site.email}`,
+    url: origin,
+    alumniOf: cv.education.map((e) => ({ "@type": "CollegeOrUniversity", name: e.org })),
+    sameAs: site.links.map((l) => l.href),
+  },
+};
+---
+
+<Base title="CV" slug="CV" description={`CV of ${cv.fullName}, ${site.role}.`} jsonLd={jsonLd}>
+  <article class="cv shell">
+    <header class="cv__head">
+      <div class="cv__top mono">
+        <a href="/">← Index</a>
+        <button class="cv__print" type="button" data-print>Print or save as PDF</button>
+      </div>
+      <h1 class="cv__name display">{cv.fullName}</h1>
+      <p class="cv__role">{site.role} · {site.location}</p>
+      <ul class="cv__contact mono" aria-label="Contact">
+        <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+        {
+          site.links.map((l) => (
+            <li>
+              <a href={l.href} rel="me">{l.label} {l.handle}</a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="cv__summary">{cv.summary}</p>
+    </header>
+
+    <section class="cv__section" aria-labelledby="cv-projects">
+      <h2 id="cv-projects" class="cv__h label">Projects</h2>
+      <ol class="cv__list">
+        {
+          work.map((p) => (
+            <li class="cv__item">
+              <div class="cv__line">
+                <h3 class="cv__title">
+                  <a href={`/work/${p.id}`}>{p.data.title}</a>
+                  <span class="cv__kind"> · {p.data.kind}</span>
+                </h3>
+                <span class="cv__dates mono">{p.data.year}</span>
+              </div>
+              <p>{p.data.outcome}</p>
+              <p class="cv__stack mono">{p.data.stack.join(" · ")}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    {
+      [
+        { id: "cv-experience", title: "Experience", items: cv.experience },
+        { id: "cv-education", title: "Education", items: cv.education },
+      ].map((s) => (
+        <section class="cv__section" aria-labelledby={s.id}>
+          <h2 id={s.id} class="cv__h label">{s.title}</h2>
+          <ol class="cv__list">
+            {s.items.map((e) => (
+              <li class="cv__item">
+                <div class="cv__line">
+                  <h3 class="cv__title">
+                    {e.role}
+                    <span class="cv__kind"> · {e.org}</span>
+                  </h3>
+                  <span class="cv__dates mono">{e.dates}</span>
+                </div>
+                <ul class="cv__points">
+                  {e.points.map((pt) => <li>{pt}</li>)}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+
+    <section class="cv__section" aria-labelledby="cv-leadership">
+      <h2 id="cv-leadership" class="cv__h label">Leadership</h2>
+      <ol class="cv__list">
+        {
+          cv.leadership.map((e) => (
+            <li class="cv__item">
+              <h3 class="cv__title">
+                {e.role}
+                <span class="cv__kind"> · {e.org}</span>
+              </h3>
+              <ul class="cv__points">
+                {e.points.map((pt) => <li>{pt}</li>)}
+              </ul>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="cv__section" aria-labelledby="cv-skills">
+      <h2 id="cv-skills" class="cv__h label">Skills</h2>
+      <dl class="cv__skills">
+        {
+          cv.skills.map((s) => (
+            <div>
+              <dt class="mono">{s.group}</dt>
+              <dd>{s.items.join(" · ")}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <ColorBar plate="CV" label="Curriculum vitae" />
+  </article>
+</Base>
+
+<script>
+  document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+</script>
+
+<style>
+  .cv {
+    container-type: inline-size;
+    padding-top: calc(var(--nav-h) + clamp(1.5rem, 4vw, 3rem));
+    padding-bottom: 3rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  .cv__head {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .cv__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--rule);
+    font-size: var(--step--1);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .cv__top a {
+    text-decoration: none;
+  }
+
+  .cv__print {
+    min-height: 44px;
+    padding-inline: 0.9rem;
+    border: 1px solid var(--rule);
+    color: var(--white);
+    text-transform: inherit;
+    letter-spacing: inherit;
+  }
+
+  .cv__print:hover {
+    background: var(--yellow);
+    color: var(--ink);
+  }
+
+  .cv__name {
+    font-size: min(6.4cqi, 5rem);
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+
+  .cv__role {
+    font-size: var(--step-1);
+    color: var(--yellow);
+    font-weight: 700;
+  }
+
+  .cv__contact {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+    font-size: var(--step--1);
+  }
+
+  .cv__summary {
+    max-width: 70ch;
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .cv__section {
+    display: grid;
+    gap: 1rem;
+  }
+
+  @media (min-width: 900px) {
+    .cv__section {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      gap: 2rem;
+    }
+  }
+
+  .cv__h {
+    padding-top: 0.3rem;
+    color: var(--red-bright);
+  }
+
+  .cv__list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    border-top: 1px solid var(--rule);
+  }
+
+  .cv__item {
+    display: grid;
+    gap: 0.45rem;
+    padding-block: 1.1rem;
+    border-bottom: 1px solid var(--rule);
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .cv__line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .cv__title {
+    font-size: var(--step-1);
+    font-weight: 800;
+    color: var(--white);
+  }
+
+  .cv__title a {
+    text-decoration: none;
+  }
+
+  .cv__title a:hover {
+    color: var(--yellow);
+  }
+
+  .cv__kind {
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .cv__dates {
+    font-size: var(--step--1);
+    color: var(--dim);
+  }
+
+  .cv__stack {
+    font-size: var(--step--1);
+    color: var(--dim);
+  }
+
+  .cv__points {
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .cv__skills {
+    display: grid;
+    gap: 1rem;
+    border-top: 1px solid var(--rule);
+    padding-top: 1.1rem;
+  }
+
+  .cv__skills dt {
+    font-size: var(--step--1);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+  }
+
+  .cv__skills dd {
+    margin-top: 0.3rem;
+  }
+
+  .cv :global(.cbar) {
+    margin-top: 1rem;
+  }
+
+  @media print {
+    @page {
+      margin: 14mm;
+    }
+
+    :global(html),
+    :global(body) {
+      background: #fff !important;
+      color: #000 !important;
+    }
+
+    :global(.slug),
+    :global(.skip-link),
+    .cv__top,
+    .cv :global(.cbar) {
+      display: none !important;
+    }
+
+    .cv {
+      padding-block: 0;
+      padding-inline: 0;
+      gap: 1.25rem;
+      max-width: 100%;
+      width: 100%;
+    }
+
+    .cv__line {
+      flex-wrap: nowrap;
+    }
+
+    .cv__dates {
+      flex-shrink: 0;
+    }
+
+    .cv,
+    .cv * {
+      color: #000 !important;
+      border-color: #bbb !important;
+    }
+
+    .cv__name {
+      font-size: 26pt;
+    }
+
+    .cv__item {
+      break-inside: avoid;
+      padding-block: 0.5rem;
+    }
+
+    .cv__section {
+      grid-template-columns: 7rem minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    .cv a {
+      text-decoration: none;
+    }
+  }
+</style>

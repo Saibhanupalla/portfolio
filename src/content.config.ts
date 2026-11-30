@@ -4,7 +4,7 @@ import { z } from "astro/zod";
 
 const work = defineCollection({
   loader: glob({ pattern: "**/*.mdx", base: "./src/content/work" }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     title: z.string(),
     code: z.string().regex(/^[A-Z]{2}-\d{2}$/),
     order: z.number().int(),
@@ -16,14 +16,26 @@ const work = defineCollection({
     stack: z.array(z.string()),
     repo: z.url(),
     draft: z.boolean().default(false),
+    draftNote: z.string().optional(),
     proof: z.array(
       z.object({
         value: z.string(),
         label: z.string(),
-        // gate: a CI threshold the build enforces. fact: documented in the repo. pending: needs a measured number.
-        source: z.enum(["gate", "fact", "pending"]),
+        // gate: a pass/fail threshold the project's evals enforce. measured: a recorded run, described in `method`.
+        // fact: true by construction in the code. pending: not measured yet.
+        source: z.enum(["gate", "measured", "fact", "pending"]),
+        method: z.string().optional(),
       }),
     ),
+    shots: z
+      .array(
+        z.object({
+          src: image(),
+          alt: z.string(),
+          caption: z.string(),
+        }),
+      )
+      .default([]),
     pipeline: z.array(
       z.object({
         id: z.string(),
