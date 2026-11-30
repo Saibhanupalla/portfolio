@@ -19,9 +19,10 @@ proof:
   - value: "626 MB"
     label: Whisper large-v3 turbo variant, compressed for the Neural Engine (598 MB on disk)
     source: fact
-  - value: "—"
-    label: Release-to-paste latency on an M-series Mac
-    source: pending
+  - value: "1.2 s"
+    label: Release to clean text for a 3.6-second sentence, median (2.5 s for 16 seconds of speech)
+    source: measured
+    method: Apple M5 on battery, warm, 20 runs per clip, synthetic speech, Nov 2026
 pipeline:
   - id: hotkey
     label: Hotkey
@@ -57,6 +58,18 @@ Say *"um hey let's meet at 5pm... actually 6pm, and bring, uh, the slides"* and 
 - **Graceful degradation.** If the cleanup model is down or takes more than 12 seconds, you get the raw transcript instead of an error.
 - **Respect the clipboard.** Insertion borrows the clipboard, then restores what was there, unless you've copied something new in the meantime.
 
+## How fast it is
+
+Measured with a separate harness that copies the app's exact WhisperKit settings and cleanup prompt, fed with generated speech. Warm, on an Apple M5 on battery:
+
+- **3.6 s of speech:** 0.8 s to transcribe, 0.4 s to clean, **1.2 s** total (p95 1.3 s).
+- **8 s:** 1.0 s + 0.7 s, **1.7 s** total.
+- **16 s:** 1.3 s + 1.1 s, **2.5 s** total. Transcription runs at 12× realtime.
+
+The cost is the first launch: loading the Whisper model took 71 seconds, and the first dictation after that is about 0.65 s slower because the model isn't prewarmed. Generated speech is cleaner than a real voice, so treat these as best-case.
+
 ## Next
+
+Prewarm the model at launch so the first dictation is as fast as the rest. Then configurable hotkeys, a hands-free mode, and a personal vocabulary.
 
 Configurable hotkeys, a hands-free mode, a personal vocabulary, and a streaming transcription preview.

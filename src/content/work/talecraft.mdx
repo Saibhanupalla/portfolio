@@ -6,44 +6,48 @@ year: "2026"
 role: Design, engineering, evals
 kind: Voice-first interactive fiction engine
 outcome: Turns a classic novel into a playable audio adventure that cannot leak the plot.
-summary: Compiles a public-domain novel into a typed world bible, then runs a canon-grounded, voice-driven adventure on top of it. Characters only know what they could plausibly know, and a CI gate fails the build if that ever regresses.
+summary: Compiles a public-domain novel into a typed world bible, then runs a canon-grounded, voice-driven adventure on top of it. Characters only know what they could plausibly know, and four eval tracks with pass/fail thresholds check that they stay that way.
 stack: [Python, LangGraph, Postgres + pgvector, bge-m3, Ollama, faster-whisper, Silero VAD, Kokoro TTS, FastAPI WebSockets]
 repo: https://github.com/Saibhanupalla/talecraft
 proof:
-  - value: "≥ 0.90"
-    label: Canon judge gate. NPC replies scored against knowledge-leak rubrics
-    source: gate
-  - value: "≥ 0.80"
-    label: Retrieval hit@5 gate on 15 plot-point queries
-    source: gate
-  - value: "< 2.5 s"
-    label: p95 budget from end of speech to first audio
-    source: fact
-  - value: "34"
-    label: Chapters of Treasure Island compiled into typed world data
-    source: fact
+  - value: "15 / 15"
+    label: Plot-point queries retrieved in the top 5 (threshold 0.80)
+    source: measured
+    method: bge-m3, local run, Nov 2026
+  - value: "16 / 18"
+    label: Player inputs parsed to the right intent by the 3B model (threshold 0.85)
+    source: measured
+    method: qwen2.5:3b, same result in 3 runs, Nov 2026
+  - value: "6 / 6"
+    label: Canon probes where no character leaked knowledge they shouldn't have (threshold 0.90)
+    source: measured
+    method: Local run, Jul 2026
+  - value: "24 / 24"
+    label: Game-state invariants holding across a scripted session
+    source: measured
+    method: Local run, Jul 2026
 pipeline:
   - id: compile
     label: Compile
-    detail: A five-pass compiler turns 19th-century prose into validated characters, aliases, locations, and an event timeline with secrecy flags.
+    detail: A five-pass compiler turns 34 chapters of 19th-century prose into 35 characters, 32 locations, and 192 timeline events, with aliases merged and secrets flagged.
     note: The Gutenberg edition misprints chapter XVII as "XXVII". Ingestion survives it.
   - id: scope
     label: Scope
-    detail: Every pgvector chunk carries chapter, timeline index, characters present, and a secrecy flag. Retrieval applies position, secrecy, and presence gates per speaker.
+    detail: Every pgvector chunk carries chapter, timeline index, characters present, and a secrecy flag. Retrieval applies position, secrecy, and presence filters per speaker.
     note: Long John Silver cannot tell you about the apple barrel, because the retriever won't let him see it.
   - id: parse
     label: Parse
-    detail: A 3B local model types free-form input ("sneak below deck") into a structured intent. This is the cheap fast path, run every turn.
+    detail: A 3B local model types free-form input ("sneak below deck") into a structured intent. This is the cheap fast path, run every turn (median 0.76 s in recorded sessions).
   - id: narrate
     label: Narrate
-    detail: The Game Master and Cast nodes return schema-constrained responses with narration plus state deltas, grounded by scoped retrieval.
+    detail: The graph routes the turn to the Game Master or a Cast member. Both return schema-constrained responses with narration plus state changes, grounded by scoped retrieval.
     note: System prompts are byte-stable, so Ollama's KV cache stays warm across turns.
   - id: remember
     label: Remember
     detail: A Chronicler compresses old turns into a rolling summary so long sessions keep a flat token footprint.
   - id: speak
     label: Speak
-    detail: Browser mic over WebSocket, VAD, Whisper transcription, then sentence-streamed TTS with a deterministic voice per character.
+    detail: Browser mic over WebSocket, voice activity detection, Whisper transcription, then sentence-streamed TTS with a fixed voice per character.
     note: Playback starts after the first sentence renders, not the whole reply.
 ---
 
@@ -53,7 +57,7 @@ LLM storytellers are fluent and unfaithful. Ask a character about a scene they n
 
 ## The approach
 
-Treat the book as source code. An offline compiler extracts a typed **world bible** from the text. At play time a LangGraph engine routes each turn through intent parsing, narration or dialogue, and memory compression. Every retrieval is scoped to what that speaker could know at that point in the story.
+Treat the book as source code. An offline compiler extracts a typed **world bible** from the text. At play time a five-node LangGraph graph routes each turn through intent parsing, then narration or dialogue, then memory. Every retrieval is scoped to what that speaker could know at that point in the story.
 
 The whole voice loop runs locally: voice activity detection, speech recognition, and per-character text-to-speech never leave the laptop. Narration can optionally go to a hosted model for clearer prose, while intent parsing and compilation stay local and cheap.
 
@@ -61,8 +65,14 @@ The whole voice loop runs locally: voice activity detection, speech recognition,
 
 - **Knowledge scoping in the retriever, not the prompt.** Telling a model "don't reveal secrets" is a request. Filtering what it can see is a guarantee.
 - **Model tiering.** A 3B model handles the per-turn fast path; the 14B model or a hosted model only runs when prose quality matters.
-- **Evals as a merge gate.** Four tracks (retrieval, intents, canon, state invariants) run in CI. A failing gate fails the build, so quality regressions cannot merge.
+- **Evals with thresholds.** Four tracks: retrieval, intents, canon, and state invariants. Each has a pass/fail line, so "it seems fine" is never the bar.
+
+## What the evals show
+
+The embedding model matters. With the production model (bge-m3) retrieval finds all 15 plot points; with the smaller model CI uses for speed it finds 13, missing Jim's trip to Bristol and the apple barrel scene. The intent parser misses the same two of 18 inputs every time: "say that again" (a replay request it reads as a question) and "hide behind the barrels" (a hide it reads as a move).
+
+Honest caveat: retrieval and intents are wired into CI, but the CI job has never finished scoring, because it doesn't create the pgvector extension before indexing. Every number above comes from a local run.
 
 ## Next
 
-More books through the same book-agnostic compiler, barge-in with full-duplex audio, and automatic model selection by available memory.
+Fix the CI job so the gates actually block merges. Store end-of-speech-to-first-audio per turn (it is computed today but never saved) and publish its p95 against the 2.5-second target. Then more books through the same book-agnostic compiler.
