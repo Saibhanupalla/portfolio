@@ -35,6 +35,7 @@ const jsonLd = {
   name: d.title,
   description: d.summary,
   codeRepository: d.repo,
+  ...(d.live && { url: d.live }),
   dateCreated: d.year,
   programmingLanguage: d.stack,
   author: { "@type": "Person", name: site.name, url: Astro.site?.href },
@@ -81,6 +82,19 @@ const jsonLd = {
             </a>
           </dd>
         </div>
+        {
+          d.live && (
+            <div>
+              <dt class="label">Live</dt>
+              <dd>
+                <a href={d.live} rel="noopener" target="_blank">
+                  {new URL(d.live).host} <span aria-hidden="true">↗</span>
+                  <span class="sr-only">(opens in a new tab)</span>
+                </a>
+              </dd>
+            </div>
+          )
+        }
       </dl>
     </header>
 

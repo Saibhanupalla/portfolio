@@ -27,6 +27,7 @@ export const GET: APIRoute = async ({ site: origin }) => {
         `- Stack: ${p.data.stack.join(", ")}`,
         `- Pipeline: ${p.data.pipeline.map((s) => s.label).join(" -> ")}`,
         `- Source: ${p.data.repo}`,
+        ...(p.data.live ? [`- Live: ${p.data.live}`] : []),
         proof && `- Evidence:\n${proof}`,
       ]
         .filter(Boolean)

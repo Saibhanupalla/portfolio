@@ -15,6 +15,7 @@ const work = defineCollection({
     summary: z.string(),
     stack: z.array(z.string()),
     repo: z.url(),
+    live: z.url().optional(),
     draft: z.boolean().default(false),
     draftNote: z.string().optional(),
     proof: z.array(

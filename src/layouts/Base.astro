@@ -3,6 +3,7 @@ import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "../styles/global.css";
 import archivoLatin from "@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url";
+import Analytics from "@vercel/analytics/astro";
 import SlugNav from "../components/SlugNav.astro";
 import { site } from "../data/site";
 
@@ -60,5 +61,6 @@ const ogImage = new URL("/og.jpg", Astro.site);
     <main id="main">
       <slot />
     </main>
+    <Analytics />
   </body>
 </html>

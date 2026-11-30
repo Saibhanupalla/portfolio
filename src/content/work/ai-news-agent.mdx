@@ -7,8 +7,9 @@ role: AI engineering
 kind: Self-running daily briefing
 outcome: A daily AI and tech briefing that writes and publishes itself, with at most two model calls a day.
 summary: Once a day a scheduled pipeline pulls ten curated feeds, collapses duplicate coverage into single stories, drops anything stale or low quality, has Gemini annotate and rank what's left as structured JSON, and commits the edition for a static Astro site with per-reader topic filtering.
-stack: [Python, uv, Gemini, GitHub Actions, Astro, pytest]
+stack: [Python, uv, Gemini, GitHub Actions, Astro, Cloudflare Pages, pytest]
 repo: https://github.com/Saibhanupalla/AI-News-Agent
+live: https://ai-news-agent-5ad.pages.dev/
 proof:
   - value: "88"
     label: Editions published unattended, Aug 24 to Nov 29 2026
@@ -46,7 +47,7 @@ pipeline:
     detail: Gemini annotates each story with a summary and why it matters, then makes the editorial calls. Both responses are schema-constrained JSON. Plain code assembles the edition.
   - id: publish
     label: Publish
-    detail: A GitHub Actions cron, scheduled for 05:30 IST, commits the edition and updates the story memory.
+    detail: A GitHub Actions cron, scheduled for 05:30 IST, commits the edition and updates the story memory. Cloudflare Pages rebuilds the site from each commit.
     note: GitHub's scheduler runs late. Actual start times range from 09:37 to 13:58 IST.
   - id: personalise
     label: Personalise
