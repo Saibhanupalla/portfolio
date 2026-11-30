@@ -14,6 +14,7 @@ All notable changes to this portfolio, newest first. Dates are commit dates. Sho
 
 ### Changed
 
+- **Code Debugging Assistant.** Published the live repair benchmark and removed the draft banner: verified fixes went from 7 of 45 to 35 of 45 after fixing citation, patch-format, lint and timeout bugs, and 30 of those 35 pass the hidden tests.
 - **AI News Agent.** Corrected the publish-time range (06:39–15:06 IST) and the Nov 29 funnel, and reported the clustering and Gemini retry fixes: the biggest story fell from 81 sources to 4.
 - **AI Gateway.** The case study now reports the fixes made in the gateway repo: added latency fell from 513 ms to 9 ms at p95, and masking now fails closed.
 - **Talecraft.** Published its first recorded eval scores, from local runs:

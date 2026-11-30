@@ -9,8 +9,6 @@ outcome: A debugging agent that refuses to propose a fix it cannot cite, and nev
 summary: Takes a repository and a failing pytest trace, localises the fault with hybrid retrieval, builds the diagnosis deterministically, asks a model for a small cited patch, and verifies it in a locked-down container. Every run ends in one of four honest outcomes, including refusal.
 stack: [Python, FastAPI, SQLite FTS5, OpenAI structured outputs, Docker, pytest, Ruff]
 repo: https://github.com/Saibhanupalla/code-debugging-assistant
-draft: true
-draftNote: The end-to-end repair benchmark has not been published yet, so the fix rate is pending.
 proof:
   - value: "1.00"
     label: Symbol recall@10 on 15 seeded bugs, hybrid retrieval
@@ -23,9 +21,18 @@ proof:
   - value: "4"
     label: "Possible outcomes: verified patch, review candidate, diagnosis only, refused"
     source: fact
-  - value: "—"
-    label: Verified fix rate on the 18-case benchmark
-    source: pending
+  - value: "7 → 35 / 45"
+    label: Bugs fixed with a sandbox-verified patch, before and after fixing what the first benchmark exposed
+    source: measured
+    method: gpt-4o-mini, 15 bugs × 3 runs, OrbStack sandbox, Apple M5, Nov 2026
+  - value: "30 / 35"
+    label: Verified patches that also pass the sealed hidden tests the agent never sees
+    source: measured
+    method: Same runs. All 5 misses are overfits to the visible test
+  - value: "0"
+    label: Patches accepted on the controls, where the right answer is not to patch
+    source: measured
+    method: 3 controls × 3 runs; one run ended in a model error with no patch
 pipeline:
   - id: index
     label: Index
@@ -65,6 +72,19 @@ The benchmark is 18 small synthetic repos: 15 with seeded bugs (some across two 
 - **The model's confidence never authorises a patch.** Hard gates on citations, paths, and sandbox results come first; a score only breaks ties after that.
 - **Fail closed.** If the sandbox isn't available, the answer is a diagnosis, not an untested diff.
 
+## What the first benchmark exposed
+
+The first live run, with gpt-4o-mini, verified a fix for only 7 of 45 bug attempts. The traces showed the gate was mostly blocking plumbing, not bad fixes:
+
+- **Citations.** Evidence IDs were a path, a symbol, and a 64-character hash, and the prompt header showed them with a single colon. Only 30% of citations matched exactly, so 78 of 110 patches were rejected before they ever ran. Each evidence block now gets a short alias like `E3`. Citations resolve only to items shown in that prompt, and ambiguous or unshown IDs are still rejected.
+- **Patch format.** 13 correct-looking patches failed to apply only because they lacked a final newline. Those are normalised now, and hunk counts are recounted only when a plain apply fails.
+- **The lint gate.** Ruff ran its default rules on repos with no Ruff config, which rejected a correct fix. It now runs only syntax and pyflakes checks unless the repo has its own config, and the version is pinned.
+- **No timeout.** One model call hung for 18 minutes. Calls now time out after 90 seconds.
+
+After the fixes the same benchmark verified 35 of 45, holdout cases included, and the design changes were made without looking at them. It also got cheaper and faster: $0.021 for three runs instead of $0.045, and a 4.8 s median per case instead of 12.1 s.
+
+Verified does not always mean correct. 30 of the 35 pass the hidden tests; the other 5 are overfits, such as a boolean parser that passes the visible test but doesn't strip whitespace. That 86% precision didn't change with the fixes. It's the honest ceiling of what visible tests can prove, and it's the next thing to work on.
+
 ## Next
 
-Run the full repair benchmark with a live model and publish the verified fix rate and refusal precision here. Retrieval also has a known weakness: the failing test file usually ranks above the source file (file recall@1 is 0.07), so ranking source over tests is the next change.
+Close the overfit gap. Options include asking the model for an extra edge-case test that must also pass, or having a second model review the patch against the diagnosis. Retrieval also has a known weakness: the failing test file usually ranks above the source file (file recall@1 is 0.07), so ranking source over tests is the other next change. These are three runs on 18 small synthetic cases, so treat the numbers as a direction, not a general repair rate.
