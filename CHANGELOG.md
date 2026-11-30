@@ -14,6 +14,7 @@ All notable changes to this portfolio, newest first. Dates are commit dates. Sho
 
 ### Changed
 
+- **AI Gateway.** The case study now reports the fixes made in the gateway repo: added latency fell from 513 ms to 9 ms at p95, and masking now fails closed.
 - **Talecraft.** Published its first recorded eval scores, from local runs:
   - retrieval: 15/15 plot points in the top 5, using bge-m3;
   - intents: 16/18;

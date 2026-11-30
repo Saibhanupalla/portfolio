@@ -19,8 +19,8 @@ proof:
   - value: "3 / 60 s"
     label: Consecutive failures that open a provider's circuit breaker, and for how long
     source: fact
-  - value: "513 ms"
-    label: Latency the gateway adds per request, p95. About 95% of it is masking; 9 ms once the analyzer is reused.
+  - value: "513 → 9 ms"
+    label: Latency the gateway adds per request, p95, before and after fixing how the PII analyzer loads
     source: measured
     method: Mock provider, local SQLite, Apple M5, 300 requests per scenario, Nov 2026
 pipeline:
@@ -66,10 +66,15 @@ I put the gateway in front of a mock provider that answers instantly, so every m
 
 - **As shipped:** 390 ms median, 513 ms p95 added per request.
 - **Masking off:** 2.7 ms p95. Auth, policy, budgets, routing, cost, and audit together are cheap.
-- **Analyzer built once:** 9.1 ms p95, about 56× faster at the tail, with identical masking.
+- **Analyzer built once:** 9.1 ms p95, about 56× faster at the tail, with identical masking. This is now the shipped behaviour.
 
 A per-stage trace found the cause: masking builds a new Presidio analyzer, which loads a large spaCy language model, on every request. That takes 367 ms; the actual analysis takes 7 ms. And because masking runs before the cache lookup, even a cache hit pays the full cost. Repeated prompts measured 505 ms at p95.
 
+## What I fixed
+
+- **The analyzer loads once, at startup.** Masking itself dropped from 372 ms to 2.8 ms per call (median), with the same output.
+- **Masking fails closed.** It used to log a warning and send the raw prompt if Presidio threw. Now the request gets a 503, and the cache, providers, database, and logs never see the raw text. A test forces Presidio to fail and checks that no provider is called.
+
 ## Next
 
-Build the analyzer once at startup, which removes almost all of the overhead. Masking also fails open: if Presidio throws, the raw prompt is sent. That should fail closed. After that, record provider-reported token usage instead of estimates, and add semantic caching beyond exact matches.
+Record provider-reported token usage instead of estimates, and add semantic caching beyond exact matches.
