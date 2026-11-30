@@ -2,7 +2,7 @@
 
 Personal site for **Sai Bhanupalla**, AI engineer. Thesis: *I build AI that shows its work.* The design is a print proof sheet: misregistered plate type, crop marks, plate numbers, and project codes. Every claim on the page links to the evidence behind it.
 
-Live site: **https://portfolio-orcin-zeta-68.vercel.app/**
+Live site: **https://saibhanu.vercel.app/**
 
 ## Stack
 
